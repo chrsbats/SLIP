@@ -54,13 +54,15 @@ def test_public_import_uses_persistent_code_cache(tmp_path, monkeypatch):
         )
         assert result.status == 'ok', result.error_message
         assert result.value == 42
-    assert len(list((tmp_path / 'cache').rglob('*.pickle'))) == 1
+    # Both the standard library and the imported module use the same cache.
+    assert len(list((tmp_path / 'cache').rglob('*.pickle'))) == 2
     slip_cache.compiled.cache_clear()
-    with ScriptRunner() as second:
-        def forbidden(source):
-            raise AssertionError('persistent module source was parsed again')
 
-        monkeypatch.setattr(slip_syntax, 'parse', forbidden)
+    def forbidden(source):
+        raise AssertionError('persistent module or standard library was parsed again')
+
+    monkeypatch.setattr(slip_syntax, 'parse', forbidden)
+    with ScriptRunner() as second:
         commands = second.import_public_module(locator)
         result = commands.run_json_command(
             {'function': 'answer', 'arguments': {'n': 41}},

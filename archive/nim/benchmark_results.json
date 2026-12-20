@@ -1,0 +1,91 @@
+{
+  "nim_version": "2.2.12",
+  "cpu": "amd64",
+  "os": "linux",
+  "release": true,
+  "int_bits": 64,
+  "float_bits": 64,
+  "overflow_checks": true,
+  "bounds_checks": true,
+  "preparation_ns": 219235023,
+  "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+  "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+  "source_sha1": {
+    "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+    "nim/src/slip_nim_cli.nim": "F560E4FB86D25F69B01A4E093445A03AC3E19A8A",
+    "nim/src/slip_nim/ast.nim": "21F3700E9B9FC4FCA8A6959530765FB34AC47466",
+    "nim/src/slip_nim/core.nim": "365CF70E295AB7318F5F63D84504BD0C92A0145F",
+    "nim/src/slip_nim/eval.nim": "7B71BD85DC633F50C0EDEDB21485609E60127163",
+    "nim/src/slip_nim/library.nim": "AF66D8E4E706E074C1D8FF7093F943C049DA581F",
+    "nim/src/slip_nim/parser.nim": "B608E990B89E50BDBFC046A8E5B481157CCC4123",
+    "nim/src/slip_nim/value.nim": "316A0F8F5EAE5979E94ECA0A4DBC6E77FE37FA82",
+    "grammar/slip_grammar.yaml": "C29E495ACC4BB9A466B7DAE689BDC07386002CEF",
+    "grammar/slip_path.yaml": "2F69726475C50F3D42247C49F1CA714200E5732B",
+    "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+    "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+    "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+    "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+  },
+  "cases": [
+    {
+      "name": "loop-sum",
+      "result": 499500,
+      "calls_per_batch": 64,
+      "samples_ns_per_call": [
+        2017609.671875,
+        1987607.546875,
+        1972384.46875,
+        1976117.4375,
+        1979822.1875,
+        1991343.890625,
+        1974862.71875
+      ],
+      "median_ns": 1979822.1875,
+      "min_ns": 1972384.46875,
+      "max_ns": 2017609.671875,
+      "inputs_unchanged": true,
+      "effects_empty": true
+    },
+    {
+      "name": "function-calls",
+      "result": 1000,
+      "calls_per_batch": 32,
+      "samples_ns_per_call": [
+        3606462.3125,
+        3309934.3125,
+        3315119.6875,
+        3300957.59375,
+        3307995.375,
+        3489278.90625,
+        3416994.84375
+      ],
+      "median_ns": 3315119.6875,
+      "min_ns": 3300957.59375,
+      "max_ns": 3606462.3125,
+      "inputs_unchanged": true,
+      "effects_empty": true
+    },
+    {
+      "name": "traverse-objects",
+      "result": [
+        26,
+        533
+      ],
+      "calls_per_batch": 1024,
+      "samples_ns_per_call": [
+        118391.556640625,
+        120530.037109375,
+        119727.9091796875,
+        119846.3046875,
+        122768.03515625,
+        121154.5048828125,
+        119388.240234375
+      ],
+      "median_ns": 119846.3046875,
+      "min_ns": 118391.556640625,
+      "max_ns": 122768.03515625,
+      "inputs_unchanged": true,
+      "effects_empty": true
+    }
+  ]
+}

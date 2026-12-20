@@ -15,6 +15,8 @@ It is not a tutorial. For a guided introduction, start with:
 - Call shapes are shown in normal SLIP syntax, not formal grammar.
 - Many functions are generic and have multiple methods.
 - Infix operators like `+` and `>` are aliases for piped core functions.
+  They require a left input. Use `add` rather than `+` for prefix calls or
+  function arguments. A group or bound pipe ends the argument list, not arity.
 - Some names are implemented in `root.slip`, others are host primitives. Both are part of the user-facing stdlib.
 
 ### Categories
@@ -153,8 +155,7 @@ Example:
 
 ### `call func args`
 
-- Calls `func` with a list of arguments.
-- Useful when arguments are already assembled as a list.
+- Supply a positional list, a dictionary of parameter names, or both.
 - A callable value retains its target. A quoted get-path resolves in the call's current scope.
 
 Example:
@@ -165,11 +166,11 @@ call add #[1, 2]
 
 ### `as-slip value`
 
-- Explicitly rehydrates serialized SLIP values from plain data.
-- Plain dict/list/scalar data stays plain.
-- Values marked with `__slip__` are converted into live SLIP runtime values.
-- Version 1 supports `scope` rehydration.
-- Use this for explicit boundary conversion outside the host-object gateway.
+- Validates the selected object's Scope metadata and resolves its named prototype.
+- Returns the original value: dict/list and Etcher RD/RL retain their identities.
+- Mappings with runtime Scope `meta` or version-1 `__slip__` Scope metadata already
+  participate in typing, inheritance and dispatch, including nested values.
+- Does not recursively copy, materialize or wrap the data graph.
 
 Example:
 
@@ -487,10 +488,27 @@ for {i} 1 4 [ print i ]
 - Captures retain object identity: extending the same generic is visible; rebinding its name does not redirect an existing capture.
 - Preparation does not invoke captured functions. Expression-head functions are called and missing arguments are errors. Function arguments stay values at every arity; use `(time)` to supply a zero-argument call's result.
 
+### `wrap target handler`
+### `wrap target handler bound`
+
+- Returns a function that calls `handler args names` with a fresh positional
+  list and named dictionary. Values retain their identity. A dictionary
+  passed positionally stays in the list.
+- To forward, use `call target args names`. The target binds its parameters
+  and checks its guards only when called. The handler may return directly.
+- The optional list `bound` describes a prefix for signature reflection
+  only. The handler is responsible for supplying those values.
+- `wrap` and `partial` forward new arities added to the original generic.
+  Rebuild `command` to project new signatures and their hydration steps.
+
 ### `partial function args...`
 
 - Returns a function with `args` pre-supplied.
 - Arguments passed to the returned function follow the pre-supplied arguments.
+- Only methods compatible with the saved arguments contribute signatures.
+  They expose the remaining parameters and rest name. The original function
+  checks its guards with the complete arguments. Native functions without
+  SLIP signatures and dynamic path targets keep positional forwarding.
 
 ### `compose functions...`
 
@@ -499,9 +517,16 @@ for {i} 1 4 [ print i ]
 
 ### `call target`
 ### `call target args`
+### `call target args names`
 
-- Invokes the target through the ordinary call boundary. `args` is a list of
-  already-evaluated values; omitting it means zero arguments.
+- Omitting arguments means a zero-argument call. A list supplies already
+  evaluated positional values. For a SLIP function, a dictionary alone or
+  after the list supplies values by name. Each candidate fills its parameters
+  from the list first, then by key. Dictionary order has no effect.
+- A rest name accepts a list unless positional values already fill the rest.
+  Missing, duplicate and unknown arguments reject that candidate. Types,
+  specificity and guards select among the remaining candidates as usual.
+- Ordinary `f data` passes one value, even when `data` is a dictionary.
 - String and quoted-path targets resolve at the call. Native set/delete paths
   retain their corresponding operations. Non-callable targets are errors.
 - Always invokes, never constructs a path. Use `to-path` for construction.
@@ -606,6 +631,10 @@ adapter: fn (sig description) [
 ## Object, Scope, And Resolver Helpers
 
 ### `scope mapping`
+
+- Adds Scope metadata to the supplied mutable mapping and returns that same object.
+- Scope typing/dispatch uses metadata, including when the mapping is an Etcher RD.
+- `create` makes a new native mapping with a prototype reference.
 
 - Creates a scope object.
 
@@ -750,14 +779,16 @@ take: command take-method |public
 
 - Loads a host-managed object by id.
 - Entity IDs retain their canonical `id:` prefix and are looked up exactly as supplied.
-- Auto-rehydrates `__slip__`-marked data into live SLIP objects.
-- Use this when you want dispatchable runtime objects.
+- Returns the supplied native object and resolves its Scope metadata.
+- Nested metadata-bearing mappings support dispatch without individual conversions.
+- Saved references retain their original objects when parent entries are replaced.
 
 ### `host-data id`
 
 - Loads host-managed data by id.
 - Returns the raw dict/list/value storage shape untouched.
-- Use this when you want persistence-shaped data.
+- Metadata-bearing mappings still behave as Scopes in SLIP; gateway choice does
+  not change the same object's type or identity.
 
 ### `resource locator`
 

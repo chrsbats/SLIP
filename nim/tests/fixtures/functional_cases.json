@@ -1,0 +1,1055 @@
+{
+  "contract": "Current executable nondeferred Python language examples",
+  "source_sha256": {
+    "tests/test_documented_library.py": "cf555868d3461029d17ad6512ddd7fb5197533b1262792224c921d9453c5820c",
+    "tests/test_documented_metaprogramming.py": "8ac773c9d72a78a42f53da80c125f1b71ccdc978636206dfbbcbdeef3c2d73a7",
+    "tests/test_remaining_values.py": "6d96421d6474e2cb75b1f637cf4b6ad64623923a2cff851a45df872b7b02b40d",
+    "tests/test_schema_refs_examples.py": "beb09be16b83f078ecaa3f0c4f9e2567ddd998747b9536b93eb9b442f7141540",
+    "tests/test_value_operations.py": "2f0ce5e38a81f88bc63b72c147c2ee0126c7c0e4e85fe382fcf51c107d81a3dd"
+  },
+  "python_exports": [
+    "!=",
+    "*",
+    "**",
+    "+",
+    "-",
+    "/",
+    "<",
+    "<=",
+    "=",
+    ">",
+    ">=",
+    "abs",
+    "add",
+    "and",
+    "as-slip",
+    "call",
+    "ceil",
+    "cell",
+    "clone",
+    "contains",
+    "copy",
+    "core-abs",
+    "core-add",
+    "core-bind",
+    "core-contains",
+    "core-div",
+    "core-eq",
+    "core-execute",
+    "core-function",
+    "core-ge",
+    "core-gt",
+    "core-gte",
+    "core-has",
+    "core-le",
+    "core-len",
+    "core-lt",
+    "core-lte",
+    "core-mul",
+    "core-ne",
+    "core-neq",
+    "core-not",
+    "core-pow",
+    "core-sub",
+    "create",
+    "current-scope",
+    "dedent",
+    "del",
+    "dict",
+    "div",
+    "do",
+    "emit",
+    "eq",
+    "err",
+    "example",
+    "exp",
+    "extract-simple-param",
+    "fail",
+    "filter",
+    "find",
+    "floor",
+    "fn",
+    "foreach",
+    "from",
+    "ge",
+    "get",
+    "get-body",
+    "get-sig",
+    "gt",
+    "has",
+    "host-data",
+    "host-object",
+    "if",
+    "import",
+    "in",
+    "indent",
+    "inherit",
+    "is-a",
+    "items",
+    "job-done",
+    "job-result",
+    "join",
+    "keys",
+    "le",
+    "len",
+    "list",
+    "log",
+    "log10",
+    "logical-and",
+    "logical-or",
+    "loop",
+    "lt",
+    "map",
+    "mul",
+    "ne",
+    "not",
+    "ok",
+    "or",
+    "post",
+    "pow",
+    "print",
+    "public",
+    "put",
+    "random",
+    "random-int",
+    "range",
+    "reduce",
+    "ref",
+    "replace",
+    "resource",
+    "return",
+    "reverse",
+    "round",
+    "run",
+    "run-with",
+    "scope",
+    "seed-random",
+    "sig",
+    "sleep",
+    "sort",
+    "split",
+    "sqrt",
+    "stderr",
+    "str-join",
+    "str-replace",
+    "sub",
+    "submit",
+    "task",
+    "test",
+    "test-all",
+    "time",
+    "to",
+    "to-float",
+    "to-int",
+    "to-path",
+    "to-str",
+    "trunc",
+    "type-of",
+    "update",
+    "validate",
+    "values",
+    "where",
+    "while",
+    "with",
+    "zip"
+  ],
+  "native_differences": [
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[7]",
+      "source": "u64#[18446744073709551615]",
+      "reason": "Ordinary integer literals use target-native int; this literal exceeds it."
+    }
+  ],
+  "cases": [
+    {
+      "origin": "test_documented_library.py::test_documented_library[0]",
+      "source": "seen: #[]; for {i} 0 3 [seen: add seen i]; seen",
+      "binary": false,
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[1]",
+      "source": "seen: #[]; for {i} 3 0 [seen: add seen i]; seen",
+      "binary": false,
+      "expected": [
+        3,
+        2,
+        1
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[2]",
+      "source": "f: fn {} [seen: #[]; for {i} 0 3 [seen: add seen i]; seen]; f",
+      "binary": false,
+      "expected": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[3]",
+      "source": "total: 0; foreach {x} #[1, 2, 3] [total: + x]; total",
+      "binary": false,
+      "expected": 6
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[4]",
+      "source": "seen: #[]; foreach {k, v} #{a: 1, b: 2} [seen: add seen v]; seen",
+      "binary": false,
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[5]",
+      "source": "when [true] [10 + 20]",
+      "binary": false,
+      "expected": 30
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[6]",
+      "source": "#[1, 2, 3] |map (fn {x} [x + 1])",
+      "binary": false,
+      "expected": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[7]",
+      "source": "filter (fn {x} [x > 1]) #[1, 2, 3]",
+      "binary": false,
+      "expected": [
+        2,
+        3
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[8]",
+      "source": "reduce add 0 #[1, 2, 3]",
+      "binary": false,
+      "expected": 6
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[9]",
+      "source": "#[range 3, range 1 4, range 1 5 2]",
+      "binary": false,
+      "expected": [
+        [
+          0,
+          1,
+          2
+        ],
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[10]",
+      "source": "data: #{name: none}; #[has data 'name', 'name' in data]",
+      "binary": false,
+      "expected": [
+        true,
+        true
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[11]",
+      "source": "p: create; p |with [hp: 150]; p.hp",
+      "binary": false,
+      "expected": 150
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[12]",
+      "source": "Character: scope #{hp: 100}; Player: scope #{} |inherit Character; p: create Player; #[p.hp, is-a p Character]",
+      "binary": false,
+      "expected": [
+        100,
+        true
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[13]",
+      "source": "Character: scope #{hp: 100}; Player: scope #{} |inherit Character; heal: fn {p: Player, amount} [p.hp: p.hp + (amount * 2)]; p: create Player; p |heal 10",
+      "binary": false,
+      "expected": 120
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[14]",
+      "source": "s: scope #{}; out: run-with [a: 10; a * 2] s; #[out, s.a]",
+      "binary": false,
+      "expected": [
+        20,
+        10
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[15]",
+      "source": "s: scope #{}; here: current-scope; out: run-with [current-scope] s; out = here",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[16]",
+      "source": "#[type-of 'x', type-of \"x\"] = #[`string`, `i-string`]",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[17]",
+      "source": "f: fn {x} [x]; description: get-sig f; description.parameters[0].type: `string`; g: fn (sig description) [x]; g 'hi'",
+      "binary": false,
+      "expected": "hi"
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[18]",
+      "source": "list [1; 1 + 1; 3]",
+      "binary": false,
+      "expected": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[19]",
+      "source": "dict [a: 10; b: 5 + 1]",
+      "binary": false,
+      "expected": {
+        "a": 10,
+        "b": 6
+      }
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[20]",
+      "source": "seed-random 42; first: random; seed-random 42; first = (random)",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[21]",
+      "source": "join #['a', 'b', 'c'] ', '",
+      "binary": false,
+      "expected": "a, b, c"
+    },
+    {
+      "origin": "test_documented_library.py::test_documented_library[22]",
+      "source": "split 'a,b,c' ','",
+      "binary": false,
+      "expected": [
+        "a",
+        "b",
+        "c"
+      ]
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[0]",
+      "source": "my-var: 10; run [result: (add (inject my-var) 5); result]",
+      "binary": false,
+      "expected": 15
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[1]",
+      "source": "op: `add`; v1: 2; v2: 3; code: [call (inject op) #[(inject v1), (inject v2)]]; run code",
+      "binary": false,
+      "expected": 5
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[2]",
+      "source": "args: #[2, 3]; run [add (splice args)]",
+      "binary": false,
+      "expected": 5
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[3]",
+      "source": "module-x: 5; args: #[3, 4]; extra-stmts: [y: 10; z: y * 2]; code: [x: (inject module-x); (splice extra-stmts); result: add (splice args); x + result + z]; run code",
+      "binary": false,
+      "expected": 32
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[4]",
+      "source": "call add #[1, 2]",
+      "binary": false,
+      "expected": 3
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[5]",
+      "source": "p: to-path 'a.b'; p = `a.b`",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[6]",
+      "source": "call 'x:' #[10]; x",
+      "binary": false,
+      "expected": 10
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[7]",
+      "source": "x: 10; call '~x' #[]; result: do [x]; result.status = err",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[8]",
+      "source": "to-path 'player.hp' = `player.hp`",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_documented_metaprogramming.py::test_documented_metaprogramming[9]",
+      "source": "x: 10; result: do [run [x]]; result.status = err",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[0]",
+      "source": "cond #[#[[false], 'no'], #[[true], 'yes'], #[[missing], 'bad']]",
+      "binary": false,
+      "expected": "yes"
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[1]",
+      "source": "cond #[]",
+      "binary": false,
+      "expected": null
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[2]",
+      "source": "f: fn {x} [cond #[#[[x > 0], [x + 1]]]]; f 3",
+      "binary": false,
+      "expected": 4
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[3]",
+      "source": "x: 0; cond #[#[[true], [x: 7]]]; x",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[4]",
+      "source": "join `a` `b.c` = `a.b.c`",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[5]",
+      "source": "join #[1, 2, 3] ':'",
+      "binary": false,
+      "expected": "1:2:3"
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[6]",
+      "source": "replace #[1, 2, 1] #[1] #[7]",
+      "binary": false,
+      "expected": [
+        7,
+        2,
+        7
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[7]",
+      "source": "original: #[#{n: 1}, 2]; out: replace original #[2] #[3]; out[0].n: 7; #[original[0].n, out[1]]",
+      "binary": false,
+      "expected": [
+        1,
+        3
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[8]",
+      "source": "find 'hello' 'missing'",
+      "binary": false,
+      "expected": null
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[9]",
+      "source": "[a, b]: #[3, 4]; #[a, b]",
+      "binary": false,
+      "expected": [
+        3,
+        4
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[10]",
+      "source": "[a, a]: #[1, 2]; a",
+      "binary": false,
+      "expected": 2
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[11]",
+      "source": "d: #{x: 0}; [d.x, y]: #[7, 9]; #[d.x, y]",
+      "binary": false,
+      "expected": [
+        7,
+        9
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[12]",
+      "source": "f: fn {} [[a, b]: #[3, 4]; a + b]; f",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[13]",
+      "source": "obj: scope #{n: 7}; obj::n",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[14]",
+      "source": "x: 9; f: fn {} [../x]; f",
+      "binary": false,
+      "expected": 9
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[15]",
+      "source": "f: fn {x} [./x]; f 7",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[16]",
+      "source": "obj: scope #{}; obj['..']: 7; obj['..']",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[17]",
+      "source": "kind: fn {x: {int or string}} ['typed']; kind: fn {x} ['other']; #[kind 1, kind 'a', kind true]",
+      "binary": false,
+      "expected": [
+        "typed",
+        "typed",
+        "other"
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[18]",
+      "source": "number: {int or float}; f: fn {x: number} [x]; #[f 1, f 1.5]",
+      "binary": false,
+      "expected": [
+        1,
+        1.5
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[19]",
+      "source": "Base: scope #{}; Child: create Base; obj: create Child; f: fn {x: Base and Child} [7]; f obj",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[20]",
+      "source": "f: fn {x -> `int`} [x]; description: get-sig f; description.return-annotation = `int`",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[21]",
+      "source": "f: fn {x, y: `string`} [x]; s: get-sig f; #[s.positional, keys s.keywords]",
+      "binary": false,
+      "expected": [
+        [
+          "x"
+        ],
+        [
+          "y"
+        ]
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[22]",
+      "source": "f: fn {x: none} ['none']; f: fn {x} ['other']; #[f none, f 7]",
+      "binary": false,
+      "expected": [
+        "none",
+        "other"
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[23]",
+      "source": "#[floor 1.7, ceil 1.2, trunc -1.7, round 1.234 2, sqrt 9, abs -4]",
+      "binary": false,
+      "expected": [
+        1,
+        2,
+        -1,
+        1.23,
+        3.0,
+        4
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[24]",
+      "source": "2 |exp |to-int",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[25]",
+      "source": "add: fn {a: int, b: int} [a + b]; is-code (get-body add {a: int, b: int})",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[26]",
+      "source": "xs: #[1, 2, 3, 4, 5]; xs[1:4]: #[20, 30]; xs",
+      "binary": false,
+      "expected": [
+        1,
+        20,
+        30,
+        5
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[27]",
+      "source": "xs: #[#{hp: 1}, #{hp: 2}]; xs.hp: #[7, 9]; xs.hp",
+      "binary": false,
+      "expected": [
+        7,
+        9
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[28]",
+      "source": "obj: scope #{n: 1}; eq (do [obj]).status ok",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[29]",
+      "source": "(#[#{n: 3}, #{n: 7}])[1].n",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[30]",
+      "source": "(#[#{n: 3}, #{n: 7}])[.n > 4].n",
+      "binary": false,
+      "expected": [
+        7
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[31]",
+      "source": "obj: #{n: 3}; (obj).n: 7; obj.n",
+      "binary": false,
+      "expected": 7
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[32]",
+      "source": "inspect: fn {value, body} [#[value, is-code body]]; inspect (7) [8]",
+      "binary": false,
+      "expected": [
+        7,
+        true
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[33]",
+      "source": "dist: fn {p} [p.x + p.y]; points: #[#{x: 3, y: 4}, #{x: 6, y: 8}]; points[|dist < 10]",
+      "binary": false,
+      "expected": [
+        {
+          "x": 3,
+          "y": 4
+        }
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[34]",
+      "source": "xs: #[5, 10, 30]; xs[* 10 - 20 / 2 > 20]",
+      "binary": false,
+      "expected": [
+        10,
+        30
+      ]
+    },
+    {
+      "origin": "test_remaining_values.py::test_remaining_documented_values[35]",
+      "source": "TypeX: scope #{}; #[TypeX.meta.name, TypeX.meta.type-id > 0]",
+      "binary": false,
+      "expected": [
+        "TypeX",
+        true
+      ]
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[0]",
+      "source": "User: schema #{name: `string`}; #[is-schema User, is-a User Schema, is-scope User]",
+      "binary": false,
+      "expected": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[1]",
+      "source": "User: schema #{name: `string`}; validate #{name: 'Ada', extra: 1} User",
+      "binary": false,
+      "expected": {
+        "name": "Ada"
+      }
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[2]",
+      "source": "Base: schema #{port: default 80, host: default 'localhost'}; Child: create Base [port: default 8080]; validate #{} Child",
+      "binary": false,
+      "expected": {
+        "port": 8080,
+        "host": "localhost"
+      }
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[3]",
+      "source": "Address: schema #{zip: `int`, country: default 'GB'}; Profile: schema #{name: `string`, address: optional Address, nickname: optional `string`, active: default true}; validate #{name: 'Ada', address: #{zip: 123}} Profile",
+      "binary": false,
+      "expected": {
+        "name": "Ada",
+        "address": {
+          "zip": 123,
+          "country": "GB"
+        },
+        "active": true
+      }
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[4]",
+      "source": "Profile: schema #{name: `string`, active: default true}; validate #{name: 'Ada', active: false} Profile",
+      "binary": false,
+      "expected": {
+        "name": "Ada",
+        "active": false
+      }
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[5]",
+      "source": "T: schema #{amount: `number`}; validate #{amount: 1.5} T",
+      "binary": false,
+      "expected": {
+        "amount": 1.5
+      }
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[6]",
+      "source": "x: 1; r: ref `x`; first: r; x: 2; #[first, r]",
+      "binary": false,
+      "expected": [
+        1,
+        2
+      ]
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[7]",
+      "source": "d: #{hp: 10}; r: ref `d.hp`; d: #{hp: 20}; r",
+      "binary": false,
+      "expected": 20
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[8]",
+      "source": "x: 1; rx: ref `x`; c: cell {x: rx} [x + 1]; first: c; x: 2; #[first, c]",
+      "binary": false,
+      "expected": [
+        2,
+        3
+      ]
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[9]",
+      "source": "d: #{hp: 50}; c: cell {hp: `d.hp`} [hp < 60]; c",
+      "binary": false,
+      "expected": true
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[10]",
+      "source": "make: fn {x} [cell {x: `x`} [x + 1]]; c: make 7; c",
+      "binary": false,
+      "expected": 8
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[11]",
+      "source": "add: fn {x, y} [x + y] |example {x: 2, y: 3 -> 5}; test add",
+      "binary": false,
+      "expected": 1
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[12]",
+      "source": "x: 2; y: 3; add: fn {x, y} [x + y]; example add {x, y -> 5}; test add",
+      "binary": false,
+      "expected": 1
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[13]",
+      "source": "h: fn {x} [x + 1] |example {x: 1 -> 2} |example {x: 2 -> 3}; test h",
+      "binary": false,
+      "expected": 2
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[14]",
+      "source": "g: fn {x} [x] |example {x: 1 -> 1}; g: fn {x, y} [x + y]; example g {x: 2, y: 3 -> 5}; test g",
+      "binary": false,
+      "expected": 2
+    },
+    {
+      "origin": "test_schema_refs_examples.py::test_schemas_derived_reads_and_examples[15]",
+      "source": "f: fn {x} ['guarded'] |where [x > 0] |where [x < 10]; f: fn {x} ['other']; #[f -1, f 5, f 11]",
+      "binary": false,
+      "expected": [
+        "other",
+        "guarded",
+        "other"
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[0]",
+      "source": "u8#[65, 66, 67]",
+      "binary": true,
+      "expected": [
+        65,
+        66,
+        67
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[1]",
+      "source": "u8#[-1, 256, 257]",
+      "binary": true,
+      "expected": [
+        255,
+        0,
+        1
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[2]",
+      "source": "i8#[-1, 127, -128, 256]",
+      "binary": true,
+      "expected": [
+        255,
+        127,
+        128,
+        0
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[3]",
+      "source": "u16#[65535, 65536, -1]",
+      "binary": true,
+      "expected": [
+        255,
+        255,
+        0,
+        0,
+        255,
+        255
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[4]",
+      "source": "i16#[-1, 1000, -32768]",
+      "binary": true,
+      "expected": [
+        255,
+        255,
+        232,
+        3,
+        0,
+        128
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[5]",
+      "source": "u32#[4294967295, 1]",
+      "binary": true,
+      "expected": [
+        255,
+        255,
+        255,
+        255,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[6]",
+      "source": "i32#[-2147483648]",
+      "binary": true,
+      "expected": [
+        0,
+        0,
+        0,
+        128
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[8]",
+      "source": "i64#[-9223372036854775808]",
+      "binary": true,
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[9]",
+      "source": "f32#[3.14, -0.0]",
+      "binary": true,
+      "expected": [
+        195,
+        245,
+        72,
+        64,
+        0,
+        0,
+        0,
+        128
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[10]",
+      "source": "f64#[3.14, -0.0]",
+      "binary": true,
+      "expected": [
+        31,
+        133,
+        235,
+        81,
+        184,
+        30,
+        9,
+        64,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        128
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[11]",
+      "source": "b1#[1, 0, 1, 1, 0, 0, 1, 0]",
+      "binary": true,
+      "expected": [
+        178
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[12]",
+      "source": "b1#[true, false, true, none, 0, 1, 1, 0, true]",
+      "binary": true,
+      "expected": [
+        166,
+        128
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_typed_stream_bytes[13]",
+      "source": "u8#[65 + 1]",
+      "binary": true,
+      "expected": [
+        66
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[0]",
+      "source": "#[is-number 1, is-number 1.5, is-number true]",
+      "binary": false,
+      "expected": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[1]",
+      "source": "#[is-string 'x', is-string \"x\", is-string none]",
+      "binary": false,
+      "expected": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[2]",
+      "source": "#[is-list #[], is-list [1], is-code [1]]",
+      "binary": false,
+      "expected": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[3]",
+      "source": "#[is-dict #{}, is-dict (scope #{}), is-scope (scope #{})]",
+      "binary": false,
+      "expected": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[4]",
+      "source": "#[is-path `a.b`, is-path 'a.b', is-fn (fn {x} [x])]",
+      "binary": false,
+      "expected": [
+        true,
+        false,
+        true
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[5]",
+      "source": "#[is-boolean false, is-boolean 0, is-none none, is-none false]",
+      "binary": false,
+      "expected": [
+        true,
+        false,
+        true,
+        false
+      ]
+    },
+    {
+      "origin": "test_value_operations.py::test_standard_predicates[6]",
+      "source": "#[is-number u8#[1], is-string u8#[65]]",
+      "binary": false,
+      "expected": [
+        false,
+        true
+      ]
+    }
+  ]
+}

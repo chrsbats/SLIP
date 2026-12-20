@@ -150,8 +150,11 @@ def update_index(directory, path, key):
         pass  # Retain artifacts if index inspection/cleanup is unavailable.
 
 
-def load_code(path):
-    path = Path(path).resolve()
+def load_code(path, *, source_path=None):
+    return load_resolved(Path(path).resolve(), source_path=source_path)
+
+
+def load_resolved(path, *, source_path=None):
     source = path.read_text(encoding="utf-8")
     with _memory_lock, cache_lock(cache_directory()) as directory:
         key = hashlib.sha256(
@@ -178,5 +181,5 @@ def load_code(path):
                 write_atomic(artifact, payload)
         if directory is not None:
             update_index(directory, path, key)
-    slip_syntax.attach_source(code, source, str(path))
+    slip_syntax.attach_source(code, source, source_path or str(path))
     return code

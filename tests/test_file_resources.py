@@ -1,7 +1,7 @@
 import pytest
 from safer_yaml import load
 
-from slip import ScriptRunner
+from slip import ScriptRunner, slip_resources
 from slip.slip_core import Code, Path as SlipPath
 from slip.slip_syntax import parse
 
@@ -206,6 +206,127 @@ def test_diamond_imports_share_execution_and_isolate_modules(tmp_path):
         assert "private-value" in failed.error_message
 
 
+def test_file_import_observes_a_handle_changed_during_lookup(tmp_path):
+    (tmp_path / "first.slip").write_text("value: 1")
+    (tmp_path / "second.slip").write_text("value: 2")
+    handle = slip_resources.Resource("file://first.slip")
+
+    class Metadata(dict):
+        def get(self, key, default=None):
+            if key == "imports":
+                handle.locator = "file://second.slip"
+            return super().get(key, default)
+
+    with ScriptRunner(background_io=False) as runner:
+        runner.source_dir = str(tmp_path)
+        runner.scope.meta = Metadata(runner.scope.meta)
+        result = runner.resources.import_module(handle, scope=runner.scope)
+        assert result["value"] == 2
+        assert list(runner.resources.modules) == [str(tmp_path / "first.slip")]
+
+
+def test_import_respects_host_resolution_at_each_boundary(
+    tmp_path, monkeypatch,
+):
+    paths = [tmp_path / name for name in ("handle", "key", "module.slip")]
+    paths[-1].write_text("value: 3")
+    seen = []
+
+    def resolve(locator, scope):
+        seen.append(locator)
+        return paths[len(seen) - 1]
+
+    with ScriptRunner(background_io=False) as runner:
+        resources = runner.resources
+        monkeypatch.setattr(resources, "path", resolve)
+        result = resources.import_module("file://original", scope=runner.scope)
+        assert result["value"] == 3
+        assert list(resources.modules) == [str(paths[1])]
+        assert seen == ["file://original", f"file://{paths[0]}",
+                        f"file://{paths[0]}"]
+
+
+def test_direct_module_uses_code_without_fetching_or_parsing(monkeypatch):
+    class Module(Code):
+        pass
+
+    module = Module(parse('value: 7'))
+    checks = []
+
+    def check(value, kind):
+        if value is module:
+            checks.append(kind)
+        return isinstance(value, kind)
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError('direct code requires no resource or parser')
+
+    with ScriptRunner(background_io=False) as runner:
+        resources = runner.resources
+        monkeypatch.setattr(slip_resources, 'isinstance', check, raising=False)
+        monkeypatch.setattr(slip_resources, 'parse', unexpected)
+        monkeypatch.setattr(resources, 'get', unexpected)
+        exports = resources.load_module(module, None, (), runner.scope)
+        assert exports['value'] == 7
+        assert checks == [Code]
+
+
+def test_module_fetch_observes_target_changed_by_ancestry_lookup(monkeypatch):
+    class Target:
+        source_path = None
+        locator = 'https://example.org/module'
+        direct = True
+
+        @property
+        def __class__(self):
+            return Code if self.direct else slip_resources.Resource
+
+    target = Target()
+
+    class Metadata(dict):
+        def get(self, key, default=None):
+            if key == 'imports':
+                target.direct = False
+            return super().get(key, default)
+
+    with ScriptRunner(background_io=False) as runner:
+        runner.scope.meta = Metadata(runner.scope.meta)
+        reads = []
+
+        def fetch(resource, *, scope):
+            reads.append(resource)
+            return 'value: 9'
+
+        monkeypatch.setattr(runner.resources, 'get', fetch)
+        module = runner.resources.import_module(target, scope=runner.scope)
+        assert module['value'] == 9
+        assert reads == [target]
+
+
+@pytest.mark.parametrize('locator, invalid', [
+    ('file://module.txt', 'value: 1'),
+    ('https://example.org/module', {'value': 1}),
+])
+def test_invalid_fetched_module_can_be_retried_with_code(
+    locator, invalid, monkeypatch,
+):
+    with ScriptRunner(background_io=False) as runner:
+        resources = runner.resources
+        replies = iter([invalid, parse('value: 8')])
+
+        def fetch(target, *, scope):
+            return next(replies)
+
+        monkeypatch.setattr(resources, 'get', fetch)
+        with pytest.raises(TypeError, match='A module must contain SLIP Code'):
+            resources.import_module(locator, scope=runner.scope)
+        assert not resources.modules
+        first = resources.import_module(locator, scope=runner.scope)
+        second = resources.import_module(locator, scope=runner.scope)
+        assert first['value'] == 8
+        assert first.parent is second.parent
+
+
 def test_completed_imports_share_exports_and_cycles_fail(tmp_path):
     (tmp_path / "shared.slip").write_text("count-load\nvalue: 7\n")
     (tmp_path / "a.slip").write_text("import `file://b.slip`\n")
@@ -296,7 +417,7 @@ def test_modules_share_runner_random_state_effects_and_not_other_runners(
             seed-random 7
             expected: random
             seed-random 7
-            module.draw = expected
+            (module.draw) = expected
         """)
         assert result.status == "ok", result.error_message
         assert result.value is True and result.side_effects == []

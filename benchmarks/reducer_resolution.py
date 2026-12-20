@@ -187,7 +187,7 @@ def check(name, result, expected, args, original):
         raise AssertionError(f"{name}: workload mutated its input")
 
 
-def measure_case(name, implementations, args, expected, samples):
+def measure_timings(name, implementations, args, expected, samples):
     original = copy.deepcopy(args)
     batches = {}
     timings = {name: [] for name in implementations}
@@ -212,7 +212,7 @@ def measure_case(name, implementations, args, expected, samples):
             )
             check(name, result, expected, args, original)
             timings[implementation].append(elapsed / batches[implementation])
-    summaries = {
+    return {
         implementation: {
             "calls_per_batch": batches[implementation],
             "samples_ns_per_call": values,
@@ -221,6 +221,10 @@ def measure_case(name, implementations, args, expected, samples):
         }
         for implementation, values in timings.items()
     }
+
+
+def measure_case(name, implementations, args, expected, samples):
+    summaries = measure_timings(name, implementations, args, expected, samples)
     python = summaries["python"]["median_ns"]
     resolved = summaries["resolved"]["median_ns"]
     symbolic = summaries["symbolic"]["median_ns"]

@@ -1,0 +1,2182 @@
+{
+  "builds": {
+    "bench": {
+      "sha256": "e000d8ecbd28ec8327800df4d554034efaa6f6066b99af0fdccb04717d193eea",
+      "build": "nim c --hints:off --warnings:off --overflowChecks:on --boundChecks:on --parallelBuild:4 -d:release --nimcache:$W/bcache --out:$W/bench $W/nim/tools/benchmark.nim"
+    },
+    "bench8": {
+      "sha256": "f92d7f06fbf6ec209837a1f4f1bcce96aa7f29aabe6397bd532b2d357f9a29ca",
+      "build": "nim c --hints:off --warnings:off --overflowChecks:on --boundChecks:on --parallelBuild:4 -d:release --nimcache:$W/bcache --out:$W/bench8 nim/tools/benchmark.nim"
+    },
+    "alloc": {
+      "sha256": "55ae31b6868408f4a904129601e01c2280a647b72e3f9d9a3eb5d378ca2747e3",
+      "build": "nim c --hints:off --warnings:off --overflowChecks:on --boundChecks:on --parallelBuild:4 -d:release -d:nimTypeNames --nimcache:$W/alloccache --out:$W/alloc $W/nim/measure/allocations.nim"
+    },
+    "alloc8": {
+      "sha256": "962825b3ad596b687d81b307dc6ff49b75f69e5b3cc3c1a001e3d51ea2f13f1e",
+      "build": "nim c --hints:off --warnings:off --overflowChecks:on --boundChecks:on --parallelBuild:4 -d:release -d:nimTypeNames --nimcache:$W/alloccache --out:$W/alloc8 nim/tools/allocations.nim"
+    },
+    "work-before/trace": {
+      "sha256": "a4485870cab12d59ea1e1e1662ce558ce9501b3520b10bae6d127d1a05e2dd6d",
+      "build": "nim c --hints:off --warnings:off --overflowChecks:on --boundChecks:on --parallelBuild:4 -d:slipTraceWork --nimcache:$W/work-before/cache --out:$W/work-before/trace $W/work-before/nim/tools/trace_work.nim"
+    },
+    "worktrace8": {
+      "sha256": "88c0e437a1710ece8c24b5e6811b4d2d7ecc2107e1a8d2bcfc3517fd63a67cef",
+      "build": "nim c --hints:off --warnings:off --overflowChecks:on --boundChecks:on --parallelBuild:4 -d:slipTraceWork --nimcache:$W/tracecache --out:$W/worktrace8 nim/tools/trace_work.nim"
+    }
+  },
+  "fixture_sha256": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea",
+  "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+  "baseline": {
+    "nim_version": "2.2.12",
+    "cpu": "amd64",
+    "os": "linux",
+    "release": true,
+    "int_bits": 64,
+    "float_bits": 64,
+    "overflow_checks": true,
+    "bounds_checks": true,
+    "preparation_ns": 62953938,
+    "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+    "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+    "source_sha1": {
+      "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+      "nim/src/slip.nim": "F25283098DF3E63B60A3772BAECD666D72EC77C7",
+      "nim/src/slip_nim/public_api.nim": "436EB3AF7F7371DE174695DE6CCB526ED60C8BF6",
+      "nim/src/slip_nim/value.nim": "8D6CD85F6F6A1784B9D5AEB443E93866DA775EA0",
+      "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+      "nim/src/slip_nim/codecs.nim": "010346DE26F9D925EF3C0FD7144CF019D9901C61",
+      "nim/src/slip_nim/eval.nim": "8CC90FDA5F502A90A1AC4B1F17E09C21C6AD3901",
+      "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+      "nim/src/slip_nim/ast.nim": "D813E1523C29933E7112F168948865154236A032",
+      "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+      "nim/src/slip_nim/core.nim": "25AC22F737DCA74A6E480F73F29D73A2FD6CED2B",
+      "nim/src/slip_nim/derived.nim": "742D3AF645B5951A5995E88330105F50266A6F34",
+      "nim/src/slip_nim/resources.nim": "A948ED4781A05CB7C75FFCFC2489FF0C353FCDD7",
+      "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+      "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+      "nim/src/slip_nim/source.nim": "C48F723C462407D9B3EE64D3C5D4D66071A0B4C3",
+      "nim/src/slip_nim/binary.nim": "642DCE1C06C098762DD13EDC9E3311DA9A072321",
+      "nim/src/slip_nim/host.nim": "981682A8F7435BF277A27FD43AA3948B5A8A10BB",
+      "nim/src/slip_nim/library.nim": "FC0F0F4FDAF75F6CFBFE1EC6C4CC96C11A59FEB4",
+      "nim/src/slip_nim/cache.nim": "441B65715B0CDF0584C0B4FE369AE0980A0E0DA8",
+      "nim/src/slip_nim/jobs.nim": "7E7911758D0C6535778E672B29554C8FE08BC2CF",
+      "nim/src/slip_nim/values_library.nim": "296F4BE04DEE4C87CAC9C39CBF724705E7EE97DD",
+      "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+      "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+      "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+      "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+      "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+      "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+    },
+    "cases": [
+      {
+        "name": "loop-sum",
+        "result": 499500,
+        "calls_per_batch": 128,
+        "samples_ns_per_call": [
+          1337054.484375,
+          1334873.8046875,
+          1378825.984375,
+          1346848.15625,
+          1365003.25,
+          1332147.6328125,
+          1403615.4765625
+        ],
+        "median_ns": 1346848.15625,
+        "min_ns": 1332147.6328125,
+        "max_ns": 1403615.4765625,
+        "inputs_unchanged": true,
+        "effects_empty": true
+      },
+      {
+        "name": "function-calls",
+        "result": 1000,
+        "calls_per_batch": 64,
+        "samples_ns_per_call": [
+          2362231.90625,
+          2396569.015625,
+          2330372.234375,
+          2244074.546875,
+          2241222.8125,
+          2263717.578125,
+          2251962.75
+        ],
+        "median_ns": 2263717.578125,
+        "min_ns": 2241222.8125,
+        "max_ns": 2396569.015625,
+        "inputs_unchanged": true,
+        "effects_empty": true
+      },
+      {
+        "name": "traverse-objects",
+        "result": [
+          26,
+          533
+        ],
+        "calls_per_batch": 1024,
+        "samples_ns_per_call": [
+          133993.9931640625,
+          142586.4736328125,
+          136346.552734375,
+          126347.39453125,
+          135626.1572265625,
+          141302.568359375,
+          139309.3232421875
+        ],
+        "median_ns": 136346.552734375,
+        "min_ns": 126347.39453125,
+        "max_ns": 142586.4736328125,
+        "inputs_unchanged": true,
+        "effects_empty": true
+      }
+    ]
+  },
+  "allocations": {
+    "before": {
+      "loop-sum": [
+        13099,
+        13099,
+        13099,
+        13099,
+        13099,
+        13099,
+        13099
+      ],
+      "function-calls": [
+        22094,
+        22094,
+        22094,
+        22094,
+        22094,
+        22094,
+        22094
+      ],
+      "traverse-objects": [
+        3278,
+        3278,
+        3278,
+        3278,
+        3278,
+        3278,
+        3278
+      ]
+    },
+    "after": {
+      "loop-sum": [
+        10022,
+        10022,
+        10022,
+        10022,
+        10022,
+        10022,
+        10022
+      ],
+      "function-calls": [
+        18022,
+        18022,
+        18022,
+        18022,
+        18022,
+        18022,
+        18022
+      ],
+      "traverse-objects": [
+        1080,
+        1080,
+        1080,
+        1080,
+        1080,
+        1080,
+        1080
+      ]
+    }
+  },
+  "work": {
+    "before": [
+      {
+        "name": "loop-sum",
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 3,
+          "evaluations": 5007,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 3003,
+          "arityScans": 1
+        }
+      },
+      {
+        "name": "function-calls",
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 3,
+          "evaluations": 6007,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 4003,
+          "arityScans": 1001
+        }
+      },
+      {
+        "name": "traverse-objects",
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 96,
+          "evaluations": 192,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 55,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 1,
+        "size": 1,
+        "iterations": 1,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 15,
+          "copiedRows": 31,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 5,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 1,
+        "size": 1,
+        "iterations": 10,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 15,
+          "copiedRows": 31,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 14,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 1,
+        "size": 1,
+        "iterations": 100,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 15,
+          "copiedRows": 31,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 104,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 1,
+        "size": 20,
+        "iterations": 1,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 53,
+          "copiedRows": 164,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 43,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 1,
+        "size": 20,
+        "iterations": 10,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 53,
+          "copiedRows": 164,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 223,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 1,
+        "size": 20,
+        "iterations": 100,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 53,
+          "copiedRows": 164,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 2023,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 1,
+        "size": 200,
+        "iterations": 1,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 413,
+          "copiedRows": 1424,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 403,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 1,
+        "size": 200,
+        "iterations": 10,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 413,
+          "copiedRows": 1424,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 2203,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 1,
+        "size": 200,
+        "iterations": 100,
+        "cold": {
+          "scans": 21,
+          "preparedRows": 413,
+          "copiedRows": 1424,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 20203,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 4,
+        "size": 1,
+        "iterations": 1,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 21,
+          "copiedRows": 64,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 11,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 4,
+        "size": 1,
+        "iterations": 10,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 21,
+          "copiedRows": 64,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 47,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 4,
+        "size": 1,
+        "iterations": 100,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 21,
+          "copiedRows": 64,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 407,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 4,
+        "size": 20,
+        "iterations": 1,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 59,
+          "copiedRows": 311,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 49,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 4,
+        "size": 20,
+        "iterations": 10,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 59,
+          "copiedRows": 311,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 256,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 4,
+        "size": 20,
+        "iterations": 100,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 59,
+          "copiedRows": 311,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 2326,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 4,
+        "size": 200,
+        "iterations": 1,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 419,
+          "copiedRows": 2651,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 409,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 4,
+        "size": 200,
+        "iterations": 10,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 419,
+          "copiedRows": 2651,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 2236,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 4,
+        "size": 200,
+        "iterations": 100,
+        "cold": {
+          "scans": 54,
+          "preparedRows": 419,
+          "copiedRows": 2651,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 20506,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 12,
+        "size": 1,
+        "iterations": 1,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 37,
+          "copiedRows": 240,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 27,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 12,
+        "size": 1,
+        "iterations": 10,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 37,
+          "copiedRows": 240,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 135,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 12,
+        "size": 1,
+        "iterations": 100,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 37,
+          "copiedRows": 240,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 1215,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 12,
+        "size": 20,
+        "iterations": 1,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 75,
+          "copiedRows": 791,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 65,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 12,
+        "size": 20,
+        "iterations": 10,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 75,
+          "copiedRows": 791,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 344,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 12,
+        "size": 20,
+        "iterations": 100,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 75,
+          "copiedRows": 791,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 3134,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      },
+      {
+        "depth": 12,
+        "size": 200,
+        "iterations": 1,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 435,
+          "copiedRows": 6011,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 425,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 6,
+          "arityScans": 1
+        }
+      },
+      {
+        "depth": 12,
+        "size": 200,
+        "iterations": 10,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 435,
+          "copiedRows": 6011,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 2324,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 33,
+          "arityScans": 10
+        }
+      },
+      {
+        "depth": 12,
+        "size": 200,
+        "iterations": 100,
+        "cold": {
+          "scans": 230,
+          "preparedRows": 435,
+          "copiedRows": 6011,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 2,
+          "arityScans": 0
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 21314,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "operandChecks": 303,
+          "arityScans": 100
+        }
+      }
+    ],
+    "after": [
+      {
+        "name": "loop-sum",
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 5007,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 3003
+        }
+      },
+      {
+        "name": "function-calls",
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 6007,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 4003
+        }
+      },
+      {
+        "name": "traverse-objects",
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 192,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 55
+        }
+      },
+      {
+        "depth": 1,
+        "size": 1,
+        "iterations": 1,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 8,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 1,
+        "size": 1,
+        "iterations": 10,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 8,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 1,
+        "size": 1,
+        "iterations": 100,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 8,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 1,
+        "size": 20,
+        "iterations": 1,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 27,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 1,
+        "size": 20,
+        "iterations": 10,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 27,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 1,
+        "size": 20,
+        "iterations": 100,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 27,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 1,
+        "size": 200,
+        "iterations": 1,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 207,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 1,
+        "size": 200,
+        "iterations": 10,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 207,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 1,
+        "size": 200,
+        "iterations": 100,
+        "cold": {
+          "scans": 4,
+          "preparedRows": 207,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 4,
+        "size": 1,
+        "iterations": 1,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 11,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 4,
+        "size": 1,
+        "iterations": 10,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 11,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 4,
+        "size": 1,
+        "iterations": 100,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 11,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 4,
+        "size": 20,
+        "iterations": 1,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 30,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 4,
+        "size": 20,
+        "iterations": 10,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 30,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 4,
+        "size": 20,
+        "iterations": 100,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 30,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 4,
+        "size": 200,
+        "iterations": 1,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 210,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 4,
+        "size": 200,
+        "iterations": 10,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 210,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 4,
+        "size": 200,
+        "iterations": 100,
+        "cold": {
+          "scans": 7,
+          "preparedRows": 210,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 12,
+        "size": 1,
+        "iterations": 1,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 19,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 12,
+        "size": 1,
+        "iterations": 10,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 19,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 12,
+        "size": 1,
+        "iterations": 100,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 19,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 12,
+        "size": 20,
+        "iterations": 1,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 38,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 12,
+        "size": 20,
+        "iterations": 10,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 38,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 12,
+        "size": 20,
+        "iterations": 100,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 38,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      },
+      {
+        "depth": 12,
+        "size": 200,
+        "iterations": 1,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 218,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 9,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 6
+        }
+      },
+      {
+        "depth": 12,
+        "size": 200,
+        "iterations": 10,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 218,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 45,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 33
+        }
+      },
+      {
+        "depth": 12,
+        "size": 200,
+        "iterations": 100,
+        "cold": {
+          "scans": 15,
+          "preparedRows": 218,
+          "copiedRows": 0,
+          "evaluations": 1,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 2
+        },
+        "warm": {
+          "scans": 0,
+          "preparedRows": 0,
+          "copiedRows": 0,
+          "evaluations": 405,
+          "rankings": 0,
+          "dynamicReads": 0,
+          "selections": 0,
+          "locations": 0,
+          "operandChecks": 303
+        }
+      }
+    ],
+    "baseline_instrumentation": "--- nim/src/slip_nim/core.nim\n+++ work-before/nim/src/slip_nim/core.nim\n@@ -462,11 +462,17 @@\n     return noneValue()\n   read(term, scope)\n \n+type Work* = object\n+  scans*, preparedRows*, copiedRows*, evaluations*, rankings*, dynamicReads*: int\n+  operandChecks*, arityScans*: int\n+var work* {.threadvar.}: Work\n+\n proc takeArguments(minimum, maximum: int; stack: var seq[SlipValue];\n                     scope: ScopeRef; supplied: openArray[SlipValue]): seq[SlipValue] =\n   result = newSeqOfCap[SlipValue](max(supplied.len, min(minimum, supplied.len + stack.len)))\n   result.add(supplied)\n   while result.len < maximum and stack.len > 0:\n+    inc work.operandChecks\n     if result.len >= minimum and isPiped(stack[^1]): break\n     let value = argument(stack, scope)\n     if result.len >= minimum and value.kind == vkPipe:\n@@ -505,6 +511,7 @@\n   invoke(function, args, scope, stack)\n \n proc evaluate*(stack: var seq[SlipValue]; scope: ScopeRef): SlipValue =\n+  inc work.evaluations\n   if stack.len == 0: return noneValue()\n   let head = stack.pop()\n   if head.kind == vkFunction:\n@@ -550,6 +557,7 @@\n proc copySymbolic*(value: SlipValue; preparation = true): SlipValue\n proc copyCode*(code: CodeRef; preparation = true): CodeRef =\n   if code == nil: return nil\n+  work.copiedRows += code.nodes.len\n   result = CodeRef(nodes: newSeqOfCap[ListRef](code.nodes.len), streamType: code.streamType,\n                    sourcePath: code.sourcePath, sourceText: code.sourceText)\n   for i, expression in code.nodes:\n@@ -635,6 +643,7 @@\n \n proc namesIn(code: CodeRef; scope: ScopeRef; locals, shadowed: var HashSet[string];\n              dynamic: var bool) =\n+  inc work.scans\n   for expression in code.nodes:\n     let head = expressionHead(expression.items)\n     for i, term in expression.items:\n@@ -693,6 +702,7 @@\n       else: discard\n \n proc capturedValue(name: string; captured: SlipValue; definition, scope: ScopeRef): SlipValue =\n+  inc work.dynamicReads\n   var current = scope\n   let root = rootScope(definition)\n   while current == scope or (current != definition and current != root):\n@@ -905,6 +915,7 @@\n     sourcePath: code.sourcePath, sourceText: code.sourceText, locations: code.locations,\n     prepared: PreparedRef(expressions: newSeqOfCap[seq[SlipValue]](code.nodes.len)))\n   for source in code.nodes:\n+    inc work.preparedRows\n     let head = expressionHead(source.items)\n     var expression = newSeqOfCap[SlipValue](source.items.len)\n     for position, term in source.items:\n@@ -1015,6 +1026,7 @@\n                        scores: seq[int], order: int]\n \n proc compareCandidates(a, b: Candidate): int =\n+  inc work.rankings\n   result = cmp(a.typed, b.typed)\n   if result != 0: return\n   result = cmp(a.exact, b.exact)\n@@ -1033,6 +1045,7 @@\n     var minimum = high(int)\n     var maximum = 0\n     for methodRef in function.methods:\n+      inc work.arityScans\n       minimum = min(minimum, methodRef.minimum)\n       maximum = max(maximum, methodRef.maximum)\n     takeArguments(minimum, maximum, stack, scope, supplied)\n--- nim/tools/trace_work.nim\n+++ work-before/nim/tools/trace_work.nim\n@@ -10,7 +10,6 @@\n   work = Work()\n   let answer = invoke(fn, args, vm.scope)\n   doAssert toJson(answer) == expected\n-  doAssert work.scans == 0 and work.preparedRows == 0 and work.copiedRows == 0\n   doAssert vm.effects.len == 0\n \n for item in parseFile(root / \"nim/tests/fixtures/workloads.json\")[\"cases\"]:\n"
+  },
+  "observations": {
+    "regression": "Two intermediate checked release pairs, opposite orders. Generated lookup omitted destruction of the classified scope tuple passed as an inline iterator argument. A named local restores destruction; invocation tables also reserve known parameter capacity.",
+    "intermediate_pairs_ms": [
+      [
+        [
+          2.320455328125,
+          3.0300915,
+          0.1339419013671875
+        ],
+        [
+          1.576936046875,
+          6.2522846875,
+          0.1077073359375
+        ]
+      ],
+      [
+        [
+          1.3490185234375,
+          2.379182359375,
+          0.1438960068359375
+        ],
+        [
+          1.5878051875,
+          6.518861625,
+          0.102503880859375
+        ]
+      ]
+    ],
+    "rss_kib_before_after_named_local": [
+      230128,
+      18316
+    ],
+    "rss_commands": [
+      "/usr/bin/time -v $W/bench5 $W/memory5.json",
+      "/usr/bin/time -f '%M' $W/bench6 $W/test6.json"
+    ],
+    "lifetime_test": "test_call_boundaries.nim: successful and missing lookups release invocation frames and metadata"
+  },
+  "commands": [
+    "$W/bench $W/baseline.json",
+    "$W/alloc > $W/alloc.before",
+    "$W/alloc8 > $W/alloc8.log",
+    "$W/work-before/trace > $W/work-before/trace.log",
+    "$W/worktrace8 > $W/trace8.log"
+  ],
+  "runs": [
+    {
+      "binary": "bench",
+      "command": [
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/bench",
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/finalpair-0.json"
+      ],
+      "report": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 68538670,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip.nim": "F25283098DF3E63B60A3772BAECD666D72EC77C7",
+          "nim/src/slip_nim/public_api.nim": "436EB3AF7F7371DE174695DE6CCB526ED60C8BF6",
+          "nim/src/slip_nim/value.nim": "8D6CD85F6F6A1784B9D5AEB443E93866DA775EA0",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/codecs.nim": "010346DE26F9D925EF3C0FD7144CF019D9901C61",
+          "nim/src/slip_nim/eval.nim": "8CC90FDA5F502A90A1AC4B1F17E09C21C6AD3901",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/ast.nim": "D813E1523C29933E7112F168948865154236A032",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/core.nim": "25AC22F737DCA74A6E480F73F29D73A2FD6CED2B",
+          "nim/src/slip_nim/derived.nim": "742D3AF645B5951A5995E88330105F50266A6F34",
+          "nim/src/slip_nim/resources.nim": "A948ED4781A05CB7C75FFCFC2489FF0C353FCDD7",
+          "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/source.nim": "C48F723C462407D9B3EE64D3C5D4D66071A0B4C3",
+          "nim/src/slip_nim/binary.nim": "642DCE1C06C098762DD13EDC9E3311DA9A072321",
+          "nim/src/slip_nim/host.nim": "981682A8F7435BF277A27FD43AA3948B5A8A10BB",
+          "nim/src/slip_nim/library.nim": "FC0F0F4FDAF75F6CFBFE1EC6C4CC96C11A59FEB4",
+          "nim/src/slip_nim/cache.nim": "441B65715B0CDF0584C0B4FE369AE0980A0E0DA8",
+          "nim/src/slip_nim/jobs.nim": "7E7911758D0C6535778E672B29554C8FE08BC2CF",
+          "nim/src/slip_nim/values_library.nim": "296F4BE04DEE4C87CAC9C39CBF724705E7EE97DD",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              1484292.015625,
+              1430554.5,
+              1469670.78125,
+              1445058.75,
+              1479065.671875,
+              1448382.15625,
+              1456653.875
+            ],
+            "median_ns": 1456653.875,
+            "min_ns": 1430554.5,
+            "max_ns": 1484292.015625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2320334.9375,
+              2324133.9375,
+              2327149.9375,
+              2506677.09375,
+              2492685.3125,
+              2481593.296875,
+              2507722.65625
+            ],
+            "median_ns": 2481593.296875,
+            "min_ns": 2320334.9375,
+            "max_ns": 2507722.65625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              140785.587890625,
+              144210.2578125,
+              145768.642578125,
+              133599.3046875,
+              132045.2373046875,
+              133635.822265625,
+              131611.2802734375
+            ],
+            "median_ns": 133635.822265625,
+            "min_ns": 131611.2802734375,
+            "max_ns": 145768.642578125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    },
+    {
+      "binary": "bench8",
+      "command": [
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/bench8",
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/finalpair-1.json"
+      ],
+      "report": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 225500672,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip.nim": "944555830691D47A4CDD27B974B90E6441088C33",
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip_nim/ast.nim": "13142F0D6932CEF75084E5E1D3E0C678D7A4BD89",
+          "nim/src/slip_nim/binary.nim": "1571844F68A3489A2A0E1FF08789BD496ADE68BA",
+          "nim/src/slip_nim/cache.nim": "3F3F1022095D34D2DF080C6A8BCD424094C39248",
+          "nim/src/slip_nim/codecs.nim": "D00FCE97600B22728017A704CB4BE97F347257FD",
+          "nim/src/slip_nim/core.nim": "FE18C2D42BE7341FF655345BD601C23E100AD6BD",
+          "nim/src/slip_nim/derived.nim": "9690976E6B4CC17C43C65FB641E41333F2CF45C0",
+          "nim/src/slip_nim/eval.nim": "48976E0F04E01129098BCEAE763D3DD11658B887",
+          "nim/src/slip_nim/host.nim": "60FD1A553D9BBADFA839DAFA528C17C734AE43C0",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/jobs.nim": "FD4483A4DC819B609C3A03B51B8CD49D6D5A2F07",
+          "nim/src/slip_nim/library.nim": "3C87BC15E36B9C2BCC4633979737F6B8E60B2D13",
+          "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+          "nim/src/slip_nim/public_api.nim": "625A3A36F5C5DCFDB66FCAF33C4A3F2EF07E4459",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/resources.nim": "DC858B52235DAB5CE5EE07A8CA49AFF9A2BF91AD",
+          "nim/src/slip_nim/source.nim": "672F8E0796A59A2D8D8CEC6FAE9AA1D77CC75E6E",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/value.nim": "08190953DEFAA8579ACE51D24BD6FD71544AF765",
+          "nim/src/slip_nim/values_library.nim": "8919AD2CA62440D6530D669B83CA2EBD6B4F46DB",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1244971.6484375,
+              1237346.4375,
+              1246343.359375,
+              1231008.8046875,
+              1236803.0,
+              1207720.6171875,
+              1189277.890625
+            ],
+            "median_ns": 1236803.0,
+            "min_ns": 1189277.890625,
+            "max_ns": 1246343.359375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              1850516.84375,
+              1879510.046875,
+              1881134.140625,
+              1868800.15625,
+              1860855.90625,
+              1871997.0625,
+              1871900.015625
+            ],
+            "median_ns": 1871900.015625,
+            "min_ns": 1850516.84375,
+            "max_ns": 1881134.140625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 2048,
+            "samples_ns_per_call": [
+              85076.22900390625,
+              84047.54052734375,
+              87246.30517578125,
+              84702.345703125,
+              84237.83349609375,
+              85378.57177734375,
+              83975.89453125
+            ],
+            "median_ns": 84702.345703125,
+            "min_ns": 83975.89453125,
+            "max_ns": 87246.30517578125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    },
+    {
+      "binary": "bench8",
+      "command": [
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/bench8",
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/finalpair-2.json"
+      ],
+      "report": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 211233512,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip.nim": "944555830691D47A4CDD27B974B90E6441088C33",
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip_nim/ast.nim": "13142F0D6932CEF75084E5E1D3E0C678D7A4BD89",
+          "nim/src/slip_nim/binary.nim": "1571844F68A3489A2A0E1FF08789BD496ADE68BA",
+          "nim/src/slip_nim/cache.nim": "3F3F1022095D34D2DF080C6A8BCD424094C39248",
+          "nim/src/slip_nim/codecs.nim": "D00FCE97600B22728017A704CB4BE97F347257FD",
+          "nim/src/slip_nim/core.nim": "FE18C2D42BE7341FF655345BD601C23E100AD6BD",
+          "nim/src/slip_nim/derived.nim": "9690976E6B4CC17C43C65FB641E41333F2CF45C0",
+          "nim/src/slip_nim/eval.nim": "48976E0F04E01129098BCEAE763D3DD11658B887",
+          "nim/src/slip_nim/host.nim": "60FD1A553D9BBADFA839DAFA528C17C734AE43C0",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/jobs.nim": "FD4483A4DC819B609C3A03B51B8CD49D6D5A2F07",
+          "nim/src/slip_nim/library.nim": "3C87BC15E36B9C2BCC4633979737F6B8E60B2D13",
+          "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+          "nim/src/slip_nim/public_api.nim": "625A3A36F5C5DCFDB66FCAF33C4A3F2EF07E4459",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/resources.nim": "DC858B52235DAB5CE5EE07A8CA49AFF9A2BF91AD",
+          "nim/src/slip_nim/source.nim": "672F8E0796A59A2D8D8CEC6FAE9AA1D77CC75E6E",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/value.nim": "08190953DEFAA8579ACE51D24BD6FD71544AF765",
+          "nim/src/slip_nim/values_library.nim": "8919AD2CA62440D6530D669B83CA2EBD6B4F46DB",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1216883.21875,
+              1218962.75,
+              1220973.859375,
+              1226941.7265625,
+              1221710.6328125,
+              1204555.4609375,
+              1202575.90625
+            ],
+            "median_ns": 1218962.75,
+            "min_ns": 1202575.90625,
+            "max_ns": 1226941.7265625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              1900600.4375,
+              1990370.78125,
+              2067889.265625,
+              2005129.078125,
+              2036553.453125,
+              2016488.703125,
+              2004465.75
+            ],
+            "median_ns": 2005129.078125,
+            "min_ns": 1900600.4375,
+            "max_ns": 2067889.265625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 2048,
+            "samples_ns_per_call": [
+              86728.841796875,
+              82255.92138671875,
+              82619.01318359375,
+              90617.61962890625,
+              82556.83642578125,
+              83191.81884765625,
+              83098.048828125
+            ],
+            "median_ns": 83098.048828125,
+            "min_ns": 82255.92138671875,
+            "max_ns": 90617.61962890625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    },
+    {
+      "binary": "bench",
+      "command": [
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/bench",
+        "/home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/finalpair-3.json"
+      ],
+      "report": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 63629243,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip.nim": "F25283098DF3E63B60A3772BAECD666D72EC77C7",
+          "nim/src/slip_nim/public_api.nim": "436EB3AF7F7371DE174695DE6CCB526ED60C8BF6",
+          "nim/src/slip_nim/value.nim": "8D6CD85F6F6A1784B9D5AEB443E93866DA775EA0",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/codecs.nim": "010346DE26F9D925EF3C0FD7144CF019D9901C61",
+          "nim/src/slip_nim/eval.nim": "8CC90FDA5F502A90A1AC4B1F17E09C21C6AD3901",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/ast.nim": "D813E1523C29933E7112F168948865154236A032",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/core.nim": "25AC22F737DCA74A6E480F73F29D73A2FD6CED2B",
+          "nim/src/slip_nim/derived.nim": "742D3AF645B5951A5995E88330105F50266A6F34",
+          "nim/src/slip_nim/resources.nim": "A948ED4781A05CB7C75FFCFC2489FF0C353FCDD7",
+          "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/source.nim": "C48F723C462407D9B3EE64D3C5D4D66071A0B4C3",
+          "nim/src/slip_nim/binary.nim": "642DCE1C06C098762DD13EDC9E3311DA9A072321",
+          "nim/src/slip_nim/host.nim": "981682A8F7435BF277A27FD43AA3948B5A8A10BB",
+          "nim/src/slip_nim/library.nim": "FC0F0F4FDAF75F6CFBFE1EC6C4CC96C11A59FEB4",
+          "nim/src/slip_nim/cache.nim": "441B65715B0CDF0584C0B4FE369AE0980A0E0DA8",
+          "nim/src/slip_nim/jobs.nim": "7E7911758D0C6535778E672B29554C8FE08BC2CF",
+          "nim/src/slip_nim/values_library.nim": "296F4BE04DEE4C87CAC9C39CBF724705E7EE97DD",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1358869.5625,
+              1341975.203125,
+              1341520.6171875,
+              1352081.78125,
+              1346703.3515625,
+              1343360.546875,
+              1346370.8515625
+            ],
+            "median_ns": 1346370.8515625,
+            "min_ns": 1341520.6171875,
+            "max_ns": 1358869.5625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2405019.546875,
+              2414900.046875,
+              2394694.453125,
+              2421879.84375,
+              2390853.65625,
+              2401431.09375,
+              2440109.265625
+            ],
+            "median_ns": 2405019.546875,
+            "min_ns": 2390853.65625,
+            "max_ns": 2440109.265625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              127970.640625,
+              129135.3623046875,
+              129714.3876953125,
+              129658.8486328125,
+              127777.8466796875,
+              130432.4072265625,
+              128886.47265625
+            ],
+            "median_ns": 129135.3623046875,
+            "min_ns": 127777.8466796875,
+            "max_ns": 130432.4072265625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    }
+  ]
+}

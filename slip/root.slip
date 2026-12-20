@@ -54,12 +54,15 @@ cond: fn {clauses} [
     none
 ]
 partial: fn {function, bound...} [
-    fn {args...} [call function (add bound args)]
+    wrap function (fn {args, names} [
+        call function (add bound args) names
+    ]) bound
 ]
 compose: fn {functions...} [
+    ordered-functions: reverse functions
     fn {value} [
         result: value
-        foreach {function} (reverse functions) [
+        foreach {function} ordered-functions [
             result: call function #[result]
         ]
         result
@@ -70,37 +73,39 @@ schema: fn {config} [(scope config) |inherit Schema]
 is-schema: fn {obj} [is-a obj Schema]
 default: fn {value} [#{__marker__: `default`, value: value}]
 optional: fn {type} [#{__marker__: `optional`, type: type}]
-command-apply: fn {command-scope} [
-    context: command-scope.meta.parent
-    args: #[]
-    foreach {step} context.steps [
-        value: command-scope[step.name]
-        if [step.hydrate] [value: context.hydrate-object value]
-        args: add args #[value]
-    ]
-    if [context.projected.rest != none] [
-        args: add args command-scope[context.projected.rest]
-    ]
-    call context.command-context.command-callable args
-]
-command-method: fn {command-context, projected, definition} [
+command-handler: fn {frame} [return frame.meta.parent.hydrate]
+command-method: fn {method} [
+    projected: get-sig method
     hydrate-object: run-with [
         fn {object-id} [host-object object-id]
-    ] definition
-    steps: #[]
-    foreach {parameter} projected.parameters [
-        hydrate: false
-        if [has parameter 'type'] [hydrate: is-scope parameter.type]
-        steps: add steps #[#{name: parameter.name, hydrate: hydrate}]
-        if [hydrate] [parameter.type: `id`]
+    ] method.meta.parent
+    entities: #[]
+    foreach {i} (range (len projected.parameters)) [
+        parameter: projected.parameters[i]
+        if [(has parameter 'type') and (is-scope parameter.type)] [
+            entities: add entities #[#[i, parameter.name]]
+            parameter.type: `id`
+        ]
+    ]
+    hydrate: fn {args, names} [
+        foreach {i, name} entities [
+            if [i < (len args)] [
+                args[i]: hydrate-object args[i]
+            ] [
+                names[name]: hydrate-object names[name]
+            ]
+        ]
     ]
     projected.where: none
-    fn (sig projected) [/command-apply (/current-scope)]
+    fn projected [/command-handler (/current-scope)]
 ]
-command: fn {command-callable} [
-    foreach {method} command-callable.methods [
-        description: get-sig method
-        adapter: command-method (/current-scope) description method.meta.parent
+command: fn {target} [
+    foreach {method} target.methods [
+        adapter: command-method method
     ]
-    return adapter
+    wrap adapter (fn {args, names} [
+        hydrate: call adapter args names
+        hydrate args names
+        call target args names
+    ])
 ]

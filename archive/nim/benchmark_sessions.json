@@ -1,0 +1,2468 @@
+{
+  "a5_sha256": "be78f295e4fc3bbd1df7cd33aef42d6f5ee6aa0cbc4a86b4a314a24325da679f",
+  "fixture_sha256": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea",
+  "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+  "python_reference": {
+    "python_version": "3.12.11 (main, Jun 12 2025, 12:40:51) [Clang 20.1.4 ]",
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+    "koine_version": "0.11.2",
+    "gc_enabled": true,
+    "preparation_ns": 858294329,
+    "preparation_scope": "runner construction and SLIP loading; imports excluded",
+    "timing_scope": "warm native invocation versus direct Python call",
+    "execution": "synchronous",
+    "slip_version": "0.3.0",
+    "package_path": "/mnt/x/mabandits/code/slip/slip",
+    "batch_target_ns": 100000000,
+    "warmup_calls": 3,
+    "source_sha256": {
+      "slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+      "python": "e2c76c9ffa8ee2121fc639a2449f94a72cba259d467069cb9de59547cef5eb74"
+    },
+    "runtime_sha256": {
+      "__init__.py": "86a96eadd86246f92c22ea4d979c77981032e87ce025024d2e1d305688e9e310",
+      "__main__.py": "0f7d54f3fbb1f79a85eb8110f11793db99da6f3c61ee979de5abe9a1b5f3fdb3",
+      "cli.py": "3bb11ea2874007334532e5ef57c5c53bb271137efb47228e5210bb0127756058",
+      "root.slip": "425886c21f000e72617e5e3a945271e65e171fb2fcd848e67293250e92dea5d2",
+      "slip_cache.py": "5701bd8388914439306628fb51af9addcc79f62c15f94fce0645d9971ea09512",
+      "slip_core.py": "7ec22ee908bf182d03ceef7a18e262031182ebef3f0810b35599a1079295c239",
+      "slip_embedding.py": "ad077ca69dfadd7bc4b50f265abe50c96cadb9bd3b4939b0dac5054234ffa4fa",
+      "slip_jobs.py": "301cca2047720af65c2b0f685e57c39edf6bec26a35f5b3b7b91525f376effb2",
+      "slip_library.py": "b2274a797177f3b4a94db30b467ce7204a4f4c0df9fd9266702d7a6742a3b663",
+      "slip_public.py": "2f1944a01375a4f6e23216f0ce8502123ee01bb6699b645df464af4b280f2253",
+      "slip_resources.py": "918813ed7fd9f0fbf4c63e9a1e10bd503803e9d473c1b40bc8e22d2f2159c910",
+      "slip_syntax.py": "4682334da47f3e17f3b504a3a5cf83e3fed62a604865810323c43e5dc2b528cd"
+    },
+    "cases": [
+      {
+        "name": "loop-sum",
+        "input_size": 1000,
+        "result": 499500,
+        "python": {
+          "calls_per_batch": 4096,
+          "samples_ns_per_call": [
+            39993.16015625,
+            38342.644775390625,
+            38553.87841796875,
+            37102.27734375,
+            38186.677001953125,
+            36918.353759765625,
+            36796.6494140625
+          ],
+          "median_ns": 38186.677001953125,
+          "min_ns": 36796.6494140625,
+          "max_ns": 39993.16015625
+        },
+        "slip": {
+          "calls_per_batch": 32,
+          "samples_ns_per_call": [
+            5409858.3125,
+            5371080.46875,
+            5190515.34375,
+            5930258.6875,
+            5391772.84375,
+            5241864.59375,
+            5130765.15625
+          ],
+          "median_ns": 5371080.46875,
+          "min_ns": 5130765.15625,
+          "max_ns": 5930258.6875
+        },
+        "slip_to_python_ratio": 140.65325633008828,
+        "extra_ns_per_call": 5332893.791748047,
+        "profile_calls": {
+          "slip_core.py:inherit": 1,
+          "slip_core.py:prepared": 2004,
+          "slip_core.py:execute": 2002,
+          "slip_core.py:__call__": 2003,
+          "slip_core.py:store": 2002,
+          "slip_core.py:frame": 1,
+          "slip_core.py:call_context": 1,
+          "slip_core.py:evaluate": 5007,
+          "slip_core.py:while_loop": 1,
+          "slip_core.py:is_list": 2000,
+          "slip_core.py:run": 1,
+          "slip_core.py:accepts": 1,
+          "slip_core.py:literal": 2,
+          "slip_core.py:invoke": 1,
+          "slip_core.py:scope_arguments": 2,
+          "slip_core.py:read_name": 5003,
+          "slip_core.py:add": 2000,
+          "slip_core.py:bind_name": 2002,
+          "slip_core.py:dereference": 5003,
+          "slip_core.py:__init__": 1,
+          "slip_core.py:operands": 3003,
+          "slip_core.py:lookup": 5003,
+          "slip_core.py:match": 1
+        },
+        "inputs_unchanged": true,
+        "effects_empty": true
+      },
+      {
+        "name": "function-calls",
+        "input_size": 1000,
+        "result": 1000,
+        "python": {
+          "calls_per_batch": 2048,
+          "samples_ns_per_call": [
+            60800.3193359375,
+            59726.6455078125,
+            59577.63232421875,
+            62009.3916015625,
+            63617.12890625,
+            60987.41796875,
+            61491.20751953125
+          ],
+          "median_ns": 60987.41796875,
+          "min_ns": 59577.63232421875,
+          "max_ns": 63617.12890625
+        },
+        "slip": {
+          "calls_per_batch": 16,
+          "samples_ns_per_call": [
+            8170298.8125,
+            8052795.0,
+            8109126.125,
+            8037592.8125,
+            8645370.0625,
+            8329213.0625,
+            8639879.9375
+          ],
+          "median_ns": 8170298.8125,
+          "min_ns": 8037592.8125,
+          "max_ns": 8645370.0625
+        },
+        "slip_to_python_ratio": 133.96695719576894,
+        "extra_ns_per_call": 8109311.39453125,
+        "profile_calls": {
+          "slip_core.py:inherit": 1001,
+          "slip_core.py:prepared": 3004,
+          "slip_core.py:execute": 3002,
+          "slip_core.py:__call__": 3003,
+          "slip_core.py:store": 2002,
+          "slip_core.py:frame": 1001,
+          "slip_core.py:call_context": 1,
+          "slip_core.py:evaluate": 6007,
+          "slip_core.py:while_loop": 1,
+          "slip_core.py:is_list": 2000,
+          "slip_core.py:run": 1001,
+          "slip_core.py:accepts": 1001,
+          "slip_core.py:literal": 2,
+          "slip_core.py:invoke": 1,
+          "slip_core.py:scope_arguments": 1002,
+          "slip_core.py:read_name": 5003,
+          "slip_core.py:add": 2000,
+          "slip_core.py:bind_name": 2002,
+          "slip_core.py:dereference": 5003,
+          "slip_core.py:__init__": 1001,
+          "slip_core.py:operands": 4003,
+          "slip_core.py:lookup": 5003,
+          "slip_core.py:match": 1001
+        },
+        "inputs_unchanged": true,
+        "effects_empty": true
+      },
+      {
+        "name": "traverse-objects",
+        "input_size": 40,
+        "result": [
+          26,
+          533
+        ],
+        "python": {
+          "calls_per_batch": 65536,
+          "samples_ns_per_call": [
+            1554.5002136230469,
+            1489.23583984375,
+            1491.9916687011719,
+            1518.118148803711,
+            1511.0412902832031,
+            1609.7332763671875,
+            1517.1077575683594
+          ],
+          "median_ns": 1517.1077575683594,
+          "min_ns": 1489.23583984375,
+          "max_ns": 1609.7332763671875
+        },
+        "slip": {
+          "calls_per_batch": 512,
+          "samples_ns_per_call": [
+            343276.15234375,
+            333010.552734375,
+            312587.23828125,
+            331416.734375,
+            331599.384765625,
+            326819.86328125,
+            322123.3046875
+          ],
+          "median_ns": 331416.734375,
+          "min_ns": 312587.23828125,
+          "max_ns": 343276.15234375
+        },
+        "slip_to_python_ratio": 218.45299565681424,
+        "extra_ns_per_call": 329899.62661743164,
+        "profile_calls": {
+          "slip_core.py:inherit": 1,
+          "slip_core.py:prepared": 108,
+          "slip_core.py:execute": 107,
+          "slip_core.py:__call__": 55,
+          "slip_core.py:store": 54,
+          "slip_core.py:frame": 1,
+          "slip_core.py:walk": 66,
+          "slip_core.py:member_value": 92,
+          "slip_core.py:call_context": 1,
+          "slip_core.py:evaluate": 192,
+          "slip_core.py:conditional": 40,
+          "slip_library.py:foreach": 1,
+          "slip_core.py:lazy_arguments": 40,
+          "slip_core.py:is_list": 144,
+          "slip_core.py:make_list": 1,
+          "slip_core.py:run": 1,
+          "slip_core.py:stacks": 1,
+          "slip_core.py:accepts": 1,
+          "slip_core.py:literal": 67,
+          "slip_core.py:invoke": 1,
+          "slip_core.py:scope_arguments": 2,
+          "slip_core.py:read_name": 55,
+          "slip_core.py:<lambda>": 66,
+          "slip_core.py:read": 66,
+          "slip_core.py:add": 52,
+          "slip_core.py:bind_name": 94,
+          "slip_core.py:dereference": 121,
+          "slip_core.py:__init__": 1,
+          "slip_core.py:bind": 1,
+          "slip_core.py:operands": 54,
+          "slip_core.py:lookup": 121,
+          "slip_core.py:match": 1
+        },
+        "inputs_unchanged": true,
+        "effects_empty": true
+      }
+    ]
+  },
+  "runs": [
+    {
+      "version": "before",
+      "workloads": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 106812154,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip.nim": "944555830691D47A4CDD27B974B90E6441088C33",
+          "nim/src/slip_nim/public_api.nim": "625A3A36F5C5DCFDB66FCAF33C4A3F2EF07E4459",
+          "nim/src/slip_nim/value.nim": "08190953DEFAA8579ACE51D24BD6FD71544AF765",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/codecs.nim": "D00FCE97600B22728017A704CB4BE97F347257FD",
+          "nim/src/slip_nim/eval.nim": "48976E0F04E01129098BCEAE763D3DD11658B887",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/ast.nim": "13142F0D6932CEF75084E5E1D3E0C678D7A4BD89",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/core.nim": "FE18C2D42BE7341FF655345BD601C23E100AD6BD",
+          "nim/src/slip_nim/derived.nim": "9690976E6B4CC17C43C65FB641E41333F2CF45C0",
+          "nim/src/slip_nim/resources.nim": "DC858B52235DAB5CE5EE07A8CA49AFF9A2BF91AD",
+          "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/source.nim": "672F8E0796A59A2D8D8CEC6FAE9AA1D77CC75E6E",
+          "nim/src/slip_nim/binary.nim": "1571844F68A3489A2A0E1FF08789BD496ADE68BA",
+          "nim/src/slip_nim/host.nim": "60FD1A553D9BBADFA839DAFA528C17C734AE43C0",
+          "nim/src/slip_nim/library.nim": "3C87BC15E36B9C2BCC4633979737F6B8E60B2D13",
+          "nim/src/slip_nim/cache.nim": "3F3F1022095D34D2DF080C6A8BCD424094C39248",
+          "nim/src/slip_nim/jobs.nim": "FD4483A4DC819B609C3A03B51B8CD49D6D5A2F07",
+          "nim/src/slip_nim/values_library.nim": "8919AD2CA62440D6530D669B83CA2EBD6B4F46DB",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1324323.015625,
+              1274239.03125,
+              1274305.1484375,
+              1336621.1796875,
+              1307248.40625,
+              1315102.15625,
+              1317055.8125
+            ],
+            "median_ns": 1315102.15625,
+            "min_ns": 1274239.03125,
+            "max_ns": 1336621.1796875,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2008006.203125,
+              2236608.390625,
+              2158200.625,
+              2070430.234375,
+              2070027.40625,
+              1981037.1875,
+              1977343.375
+            ],
+            "median_ns": 2070027.40625,
+            "min_ns": 1977343.375,
+            "max_ns": 2236608.390625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              102698.6328125,
+              93880.1669921875,
+              85547.1767578125,
+              86755.62109375,
+              85932.390625,
+              92602.86328125,
+              86474.947265625
+            ],
+            "median_ns": 86755.62109375,
+            "min_ns": 85547.1767578125,
+            "max_ns": 102698.6328125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      },
+      "session": [
+        {
+          "name": "fingerprint",
+          "ns": [
+            22489914,
+            22518201,
+            22833187,
+            24486458,
+            23223201,
+            23683222,
+            22748263
+          ],
+          "median": 22833187
+        },
+        {
+          "name": "load-unbound",
+          "ns": [
+            9609672,
+            8814236,
+            9422440,
+            11543511,
+            11182435,
+            10975280,
+            11025262
+          ],
+          "median": 10975280
+        },
+        {
+          "name": "copy-unbound",
+          "ns": [
+            169477,
+            214021,
+            125314,
+            90760,
+            126797,
+            137597,
+            112991
+          ],
+          "median": 126797
+        },
+        {
+          "name": "new-evaluator",
+          "ns": [
+            33501601,
+            35210741,
+            34151275,
+            34307143,
+            35305483,
+            34234511,
+            34638877
+          ],
+          "median": 34307143
+        },
+        {
+          "name": "first-script",
+          "ns": [
+            587539,
+            1172755,
+            856754,
+            1432139,
+            564807,
+            837978,
+            846885
+          ],
+          "median": 846885
+        },
+        {
+          "name": "function-calls",
+          "ns": [
+            132914308,
+            132711149,
+            136367179,
+            128621132,
+            142561611,
+            138466574,
+            139265405
+          ],
+          "median": 136367179
+        },
+        {
+          "name": "inline-loop",
+          "ns": [
+            82570569,
+            83170840,
+            84970979,
+            84244998,
+            81789966,
+            76002197,
+            75865921
+          ],
+          "median": 82570569
+        }
+      ]
+    },
+    {
+      "version": "after",
+      "workloads": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 406140733,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip.nim": "944555830691D47A4CDD27B974B90E6441088C33",
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip_nim/ast.nim": "13142F0D6932CEF75084E5E1D3E0C678D7A4BD89",
+          "nim/src/slip_nim/binary.nim": "1571844F68A3489A2A0E1FF08789BD496ADE68BA",
+          "nim/src/slip_nim/cache.nim": "8A5A4FE6FFEE8D2D1142C7351716E5186BA3D512",
+          "nim/src/slip_nim/codecs.nim": "D00FCE97600B22728017A704CB4BE97F347257FD",
+          "nim/src/slip_nim/core.nim": "44F2C92385A2BAEC4D45E3E24B70A380C8116046",
+          "nim/src/slip_nim/derived.nim": "9690976E6B4CC17C43C65FB641E41333F2CF45C0",
+          "nim/src/slip_nim/eval.nim": "9E8AD67D8F60FFD35020370E0E03F8F31C6D1A19",
+          "nim/src/slip_nim/host.nim": "60FD1A553D9BBADFA839DAFA528C17C734AE43C0",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/jobs.nim": "FD4483A4DC819B609C3A03B51B8CD49D6D5A2F07",
+          "nim/src/slip_nim/library.nim": "3C87BC15E36B9C2BCC4633979737F6B8E60B2D13",
+          "nim/src/slip_nim/parser.nim": "27CD3FA076852467C8FBE449A2FE124AF5D0AF1A",
+          "nim/src/slip_nim/public_api.nim": "625A3A36F5C5DCFDB66FCAF33C4A3F2EF07E4459",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/resources.nim": "DC858B52235DAB5CE5EE07A8CA49AFF9A2BF91AD",
+          "nim/src/slip_nim/source.nim": "672F8E0796A59A2D8D8CEC6FAE9AA1D77CC75E6E",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/value.nim": "08190953DEFAA8579ACE51D24BD6FD71544AF765",
+          "nim/src/slip_nim/values_library.nim": "8919AD2CA62440D6530D669B83CA2EBD6B4F46DB",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1173055.9609375,
+              1195346.5859375,
+              1217215.3203125,
+              1292642.7421875,
+              1287134.5078125,
+              1312645.2734375,
+              1218071.40625
+            ],
+            "median_ns": 1218071.40625,
+            "min_ns": 1173055.9609375,
+            "max_ns": 1312645.2734375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2021090.984375,
+              1985285.859375,
+              2008555.6875,
+              2178564.609375,
+              2062387.359375,
+              1897401.765625,
+              1954191.65625
+            ],
+            "median_ns": 2008555.6875,
+            "min_ns": 1897401.765625,
+            "max_ns": 2178564.609375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 2048,
+            "samples_ns_per_call": [
+              94547.927734375,
+              91046.1826171875,
+              89240.68994140625,
+              91128.869140625,
+              90510.224609375,
+              87322.11328125,
+              94664.6318359375
+            ],
+            "median_ns": 91046.1826171875,
+            "min_ns": 87322.11328125,
+            "max_ns": 94664.6318359375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      },
+      "session": [
+        {
+          "name": "fingerprint",
+          "ns": [
+            41,
+            20,
+            30,
+            30,
+            30,
+            30,
+            20
+          ],
+          "median": 30
+        },
+        {
+          "name": "load-unbound",
+          "ns": [
+            9396804,
+            8788134,
+            9074241,
+            8629280,
+            8577841,
+            8908670,
+            9028234
+          ],
+          "median": 8908670
+        },
+        {
+          "name": "copy-unbound",
+          "ns": [
+            139311,
+            127780,
+            88565,
+            87253,
+            91621,
+            86942,
+            86823
+          ],
+          "median": 88565
+        },
+        {
+          "name": "new-evaluator",
+          "ns": [
+            139410,
+            268202,
+            139742,
+            116428,
+            119895,
+            119263,
+            120596
+          ],
+          "median": 120596
+        },
+        {
+          "name": "first-script",
+          "ns": [
+            397453,
+            906937,
+            355214,
+            392114,
+            420847,
+            440294,
+            745986
+          ],
+          "median": 420847
+        },
+        {
+          "name": "function-calls",
+          "ns": [
+            127687105,
+            125985922,
+            125243000,
+            126506306,
+            143361501,
+            139822535,
+            133602995
+          ],
+          "median": 127687105
+        },
+        {
+          "name": "inline-loop",
+          "ns": [
+            75438281,
+            74605743,
+            78125767,
+            81211410,
+            73332573,
+            70946333,
+            72115436
+          ],
+          "median": 74605743
+        }
+      ]
+    },
+    {
+      "version": "after",
+      "workloads": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 258078783,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip.nim": "944555830691D47A4CDD27B974B90E6441088C33",
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip_nim/ast.nim": "13142F0D6932CEF75084E5E1D3E0C678D7A4BD89",
+          "nim/src/slip_nim/binary.nim": "1571844F68A3489A2A0E1FF08789BD496ADE68BA",
+          "nim/src/slip_nim/cache.nim": "8A5A4FE6FFEE8D2D1142C7351716E5186BA3D512",
+          "nim/src/slip_nim/codecs.nim": "D00FCE97600B22728017A704CB4BE97F347257FD",
+          "nim/src/slip_nim/core.nim": "44F2C92385A2BAEC4D45E3E24B70A380C8116046",
+          "nim/src/slip_nim/derived.nim": "9690976E6B4CC17C43C65FB641E41333F2CF45C0",
+          "nim/src/slip_nim/eval.nim": "9E8AD67D8F60FFD35020370E0E03F8F31C6D1A19",
+          "nim/src/slip_nim/host.nim": "60FD1A553D9BBADFA839DAFA528C17C734AE43C0",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/jobs.nim": "FD4483A4DC819B609C3A03B51B8CD49D6D5A2F07",
+          "nim/src/slip_nim/library.nim": "3C87BC15E36B9C2BCC4633979737F6B8E60B2D13",
+          "nim/src/slip_nim/parser.nim": "27CD3FA076852467C8FBE449A2FE124AF5D0AF1A",
+          "nim/src/slip_nim/public_api.nim": "625A3A36F5C5DCFDB66FCAF33C4A3F2EF07E4459",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/resources.nim": "DC858B52235DAB5CE5EE07A8CA49AFF9A2BF91AD",
+          "nim/src/slip_nim/source.nim": "672F8E0796A59A2D8D8CEC6FAE9AA1D77CC75E6E",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/value.nim": "08190953DEFAA8579ACE51D24BD6FD71544AF765",
+          "nim/src/slip_nim/values_library.nim": "8919AD2CA62440D6530D669B83CA2EBD6B4F46DB",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1209724.828125,
+              1224874.796875,
+              1222060.015625,
+              1156701.8359375,
+              1149598.8515625,
+              1150015.046875,
+              1153383.1171875
+            ],
+            "median_ns": 1156701.8359375,
+            "min_ns": 1149598.8515625,
+            "max_ns": 1224874.796875,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              1945452.96875,
+              1880797.859375,
+              1860984.890625,
+              1868620.84375,
+              1881244.53125,
+              2027237.234375,
+              1882176.84375
+            ],
+            "median_ns": 1881244.53125,
+            "min_ns": 1860984.890625,
+            "max_ns": 2027237.234375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 2048,
+            "samples_ns_per_call": [
+              84709.45166015625,
+              82909.228515625,
+              85066.9482421875,
+              87822.10693359375,
+              82816.73046875,
+              88042.6201171875,
+              88605.3359375
+            ],
+            "median_ns": 85066.9482421875,
+            "min_ns": 82816.73046875,
+            "max_ns": 88605.3359375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      },
+      "session": [
+        {
+          "name": "fingerprint",
+          "ns": [
+            30,
+            31,
+            30,
+            30,
+            30,
+            30,
+            30
+          ],
+          "median": 30
+        },
+        {
+          "name": "load-unbound",
+          "ns": [
+            9012214,
+            8788517,
+            8302627,
+            8357469,
+            9491531,
+            9442539,
+            9548451
+          ],
+          "median": 9012214
+        },
+        {
+          "name": "copy-unbound",
+          "ns": [
+            131386,
+            128049,
+            89478,
+            92162,
+            85200,
+            87363,
+            88856
+          ],
+          "median": 89478
+        },
+        {
+          "name": "new-evaluator",
+          "ns": [
+            140794,
+            244277,
+            124513,
+            118141,
+            120646,
+            121608,
+            121477
+          ],
+          "median": 121608
+        },
+        {
+          "name": "first-script",
+          "ns": [
+            407683,
+            1288130,
+            393978,
+            344073,
+            390551,
+            428953,
+            659855
+          ],
+          "median": 407683
+        },
+        {
+          "name": "function-calls",
+          "ns": [
+            134842154,
+            128478346,
+            130278594,
+            134812179,
+            136846989,
+            136735997,
+            139614044
+          ],
+          "median": 134842154
+        },
+        {
+          "name": "inline-loop",
+          "ns": [
+            72045683,
+            73791219,
+            72451531,
+            73774845,
+            76972853,
+            73536251,
+            78045421
+          ],
+          "median": 73774845
+        }
+      ]
+    },
+    {
+      "version": "before",
+      "workloads": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 141409558,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "E27EA8618B2D195DA942F18F9B3F1550225600BB",
+          "nim/src/slip.nim": "944555830691D47A4CDD27B974B90E6441088C33",
+          "nim/src/slip_nim/public_api.nim": "625A3A36F5C5DCFDB66FCAF33C4A3F2EF07E4459",
+          "nim/src/slip_nim/value.nim": "08190953DEFAA8579ACE51D24BD6FD71544AF765",
+          "nim/src/slip_nim/http_io.nim": "53357B564A27E4823BEF733512F7170D49A3059D",
+          "nim/src/slip_nim/codecs.nim": "D00FCE97600B22728017A704CB4BE97F347257FD",
+          "nim/src/slip_nim/eval.nim": "48976E0F04E01129098BCEAE763D3DD11658B887",
+          "nim/src/slip_nim/reflection.nim": "2827BF74191CF58248573D8A8186E2F537D98638",
+          "nim/src/slip_nim/ast.nim": "13142F0D6932CEF75084E5E1D3E0C678D7A4BD89",
+          "nim/src/slip_nim/http_cookies.nim": "CE4698F2CA8352B172B175879C069D1C487B3678",
+          "nim/src/slip_nim/core.nim": "FE18C2D42BE7341FF655345BD601C23E100AD6BD",
+          "nim/src/slip_nim/derived.nim": "9690976E6B4CC17C43C65FB641E41333F2CF45C0",
+          "nim/src/slip_nim/resources.nim": "DC858B52235DAB5CE5EE07A8CA49AFF9A2BF91AD",
+          "nim/src/slip_nim/parser.nim": "CBABCD9CD096DF7D44B83BDFF029F5DECD96C1C3",
+          "nim/src/slip_nim/text.nim": "8E648B20F069FBF1FECC594A1536FEF813DB008E",
+          "nim/src/slip_nim/source.nim": "672F8E0796A59A2D8D8CEC6FAE9AA1D77CC75E6E",
+          "nim/src/slip_nim/binary.nim": "1571844F68A3489A2A0E1FF08789BD496ADE68BA",
+          "nim/src/slip_nim/host.nim": "60FD1A553D9BBADFA839DAFA528C17C734AE43C0",
+          "nim/src/slip_nim/library.nim": "3C87BC15E36B9C2BCC4633979737F6B8E60B2D13",
+          "nim/src/slip_nim/cache.nim": "3F3F1022095D34D2DF080C6A8BCD424094C39248",
+          "nim/src/slip_nim/jobs.nim": "FD4483A4DC819B609C3A03B51B8CD49D6D5A2F07",
+          "nim/src/slip_nim/values_library.nim": "8919AD2CA62440D6530D669B83CA2EBD6B4F46DB",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "4A16AC82FAA1C6F4D57F471BDA48C6B53A648159"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1315376.9609375,
+              1381282.4375,
+              1315335.6328125,
+              1487796.984375,
+              1373674.125,
+              1283460.7734375,
+              1276310.125
+            ],
+            "median_ns": 1315376.9609375,
+            "min_ns": 1276310.125,
+            "max_ns": 1487796.984375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2025404.84375,
+              2047156.4375,
+              2008145.515625,
+              2070262.78125,
+              2181749.5,
+              2066760.078125,
+              2146921.875
+            ],
+            "median_ns": 2066760.078125,
+            "min_ns": 2008145.515625,
+            "max_ns": 2181749.5,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 2048,
+            "samples_ns_per_call": [
+              96331.74365234375,
+              94100.64111328125,
+              94472.55419921875,
+              90411.19580078125,
+              95281.65869140625,
+              90504.490234375,
+              91976.7197265625
+            ],
+            "median_ns": 94100.64111328125,
+            "min_ns": 90411.19580078125,
+            "max_ns": 96331.74365234375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      },
+      "session": [
+        {
+          "name": "fingerprint",
+          "ns": [
+            22658794,
+            23508209,
+            23158324,
+            22553776,
+            22172181,
+            23495200,
+            22162334
+          ],
+          "median": 22658794
+        },
+        {
+          "name": "load-unbound",
+          "ns": [
+            9118013,
+            8352740,
+            9107113,
+            8893573,
+            8391161,
+            9129824,
+            9255790
+          ],
+          "median": 9107113
+        },
+        {
+          "name": "copy-unbound",
+          "ns": [
+            135524,
+            130965,
+            93896,
+            102211,
+            84678,
+            92473,
+            84689
+          ],
+          "median": 93896
+        },
+        {
+          "name": "new-evaluator",
+          "ns": [
+            30695229,
+            34651990,
+            32836958,
+            33104809,
+            31842826,
+            31725320,
+            30632831
+          ],
+          "median": 31842826
+        },
+        {
+          "name": "first-script",
+          "ns": [
+            527717,
+            1526186,
+            564426,
+            1017374,
+            841755,
+            967871,
+            894063
+          ],
+          "median": 894063
+        },
+        {
+          "name": "function-calls",
+          "ns": [
+            129896249,
+            132358187,
+            136693287,
+            128640089,
+            131495442,
+            142507121,
+            137141901
+          ],
+          "median": 132358187
+        },
+        {
+          "name": "inline-loop",
+          "ns": [
+            79961941,
+            78396425,
+            78396376,
+            78442602,
+            77891672,
+            75339556,
+            74559523
+          ],
+          "median": 78396376
+        }
+      ]
+    }
+  ],
+  "allocation_events": {
+    "before": {
+      "loop-sum": [
+        10022,
+        10022,
+        10022,
+        10022,
+        10022,
+        10022,
+        10022
+      ],
+      "function-calls": [
+        18022,
+        18022,
+        18022,
+        18022,
+        18022,
+        18022,
+        18022
+      ],
+      "traverse-objects": [
+        1080,
+        1080,
+        1080,
+        1080,
+        1080,
+        1080,
+        1080
+      ]
+    },
+    "after": {
+      "loop-sum": [
+        6018,
+        6018,
+        6018,
+        6018,
+        6018,
+        6018,
+        6018
+      ],
+      "function-calls": [
+        14018,
+        14018,
+        14018,
+        14018,
+        14018,
+        14018,
+        14018
+      ],
+      "traverse-objects": [
+        972,
+        972,
+        972,
+        972,
+        972,
+        972,
+        972
+      ]
+    }
+  },
+  "matched_loops": {
+    "before": {
+      "samples_per_row": 7,
+      "rows": [
+        {
+          "name": "function-calls",
+          "iterations": 0,
+          "total": 22,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 5,
+            "arguments": 3,
+            "stores": 4,
+            "lookups": 0,
+            "assignment": 2,
+            "literals": 2
+          }
+        },
+        {
+          "name": "function-calls",
+          "iterations": 1,
+          "total": 40,
+          "charges": {
+            "frames": 8,
+            "bindings": 4,
+            "reversal": 9,
+            "arguments": 7,
+            "stores": 6,
+            "lookups": 0,
+            "assignment": 4,
+            "literals": 2
+          }
+        },
+        {
+          "name": "function-calls",
+          "iterations": 1000,
+          "total": 18022,
+          "charges": {
+            "frames": 4004,
+            "bindings": 2002,
+            "reversal": 4005,
+            "arguments": 4003,
+            "stores": 2004,
+            "lookups": 0,
+            "assignment": 2002,
+            "literals": 2
+          }
+        },
+        {
+          "name": "inline-loop",
+          "iterations": 0,
+          "total": 22,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 5,
+            "arguments": 3,
+            "stores": 4,
+            "lookups": 0,
+            "assignment": 2,
+            "literals": 2
+          }
+        },
+        {
+          "name": "inline-loop",
+          "iterations": 1,
+          "total": 32,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 8,
+            "arguments": 6,
+            "stores": 6,
+            "lookups": 0,
+            "assignment": 4,
+            "literals": 2
+          }
+        },
+        {
+          "name": "inline-loop",
+          "iterations": 1000,
+          "total": 10022,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 3005,
+            "arguments": 3003,
+            "stores": 2004,
+            "lookups": 0,
+            "assignment": 2002,
+            "literals": 2
+          }
+        }
+      ],
+      "instrumentation": "--- /home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/performance/a5src/slip_nim/core.nim\t2026-12-18 19:47:09.681411553 +1100\n+++ /home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/performance/nim/src/slip_nim/core.nim\t2026-12-18 19:49:20.144419530 +1100\n@@ -88,7 +88,12 @@\n proc scopeSet*(scope: ScopeRef; key: string; value: SlipValue): SlipValue {.discardable.}\n proc assignedValue(previous, value: SlipValue): SlipValue\n \n+type Charges* = object\n+  frames*, bindings*, reversal*, arguments*, stores*, lookups*, assignment*, literals*: int\n+var charges* {.threadvar.}: Charges\n+template allocs(): int = getMemCounters()[0]\n proc bindLocal*(scope: ScopeRef; key: string; value: SlipValue) =\n+  discard\n   if key == \"meta\" and scope.target == nil:\n     raise newException(ValueError, \"meta is reserved for scope metadata\")\n   if scope.target == nil: scope.bindings[key] = value\n@@ -690,14 +695,21 @@\n \n proc takeArguments(minimum, maximum: int; stack: var seq[SlipValue];\n                     scope: ScopeRef; supplied: openArray[SlipValue]): seq[SlipValue] =\n+  var argStart = allocs()\n   result = newSeqOfCap[SlipValue](max(supplied.len, min(minimum, supplied.len + stack.len)))\n+  discard\n   result.add(supplied)\n   while stack.len > 0:\n     when defined(slipTraceWork): inc work.operandChecks\n     if isPiped(stack[^1]): break\n-    result.add(read(stack.pop(), scope))\n+    charges.arguments += allocs() - argStart\n+    let item = read(stack.pop(), scope)\n+    argStart = allocs()\n+    result.add(item)\n   if result.len < minimum: raise newException(SlipTypeError, \"Missing arguments\")\n+  charges.arguments += allocs() - argStart\n   if result.len > maximum: raise newException(SlipTypeError, \"Too many arguments\")\n+  discard\n \n proc nativeFunction*(name: string; minimum, maximum: int;\n                      native: NativeFn): SlipValue =\n@@ -764,12 +776,14 @@\n   for i in 0 ..< count:\n     try:\n       # Top-level definitions bind only the next statement, in source order.\n+      let reverseStart = allocs()\n       var stack = if prepared == nil:\n           var affected: HashSet[string]\n           var unknown = false\n           reversed(prepareRow(code.rows[i].items, scope, default(HashSet[string]),\n                               affected, unknown, raw = true))\n         else: reversed(prepared.expressions[i])\n+      charges.reversal += allocs() - reverseStart\n       result = evaluate(stack, scope)\n     except ReturnSignal: raise\n     except CatchableError, OverflowDefect:\n@@ -816,7 +830,9 @@\n   code.rows\n \n proc literal(code: CodeRef): CodeRef =\n-  CodeRef(original: code, prepared: code.prepared, streamType: code.streamType)\n+  let start = allocs()\n+  result = CodeRef(original: code, prepared: code.prepared, streamType: code.streamType)\n+  charges.literals += allocs() - start\n \n proc copySymbolic*(value: SlipValue; preparation = true): SlipValue =\n   result = value\n@@ -1007,7 +1023,9 @@\n     elif working.len == 1: value = read(working.pop(), scope)\n     else: raise newException(SlipTypeError, \"Pipe requires a left input\")\n   else: value = evaluate(working, scope)\n-  store(location, value)\n+  let storeStart = allocs()\n+  result = store(location, value)\n+  charges.stores += allocs() - storeStart\n \n proc pathOperation(path: PathRef): SlipValue =\n   let plain = path.keys.len == 1 and path.keys[0].kind == psName and\n@@ -1017,7 +1035,9 @@\n   of pmGet, pmPipe:\n     if plain:\n       result = getterValue(proc(scope: ScopeRef): SlipValue =\n-        dereference(scopeGet(scope, name), scope), true)\n+        let start = allocs()\n+        result = dereference(scopeGet(scope, name), scope)\n+        charges.lookups += allocs() - start, true)\n     else:\n       result = getterValue(proc(scope: ScopeRef): SlipValue = getPath(path, scope), true)\n     if path.mode == pmPipe: result = pipeValue(result)\n@@ -1025,9 +1045,11 @@\n     let key = stringValue(name)\n     result = lazyFunction(\"assignment\", proc(args: seq[SlipValue]; scope: ScopeRef;\n                           stack: var seq[SlipValue]): SlipValue =\n+      let locateStart = allocs()\n       let location = if plain: Location(kind: oneEntry, entry: (scopeRefValue(scope), key))\n                      else: locate(path, scope)\n       var expression = move(stack)\n+      charges.assignment += allocs() - locateStart\n       if location.kind != manyEntries: return assign(location, expression, scope)\n       result = listValue(newSeqOfCap[SlipValue](location.entries.len))\n       if location.entries.len == 0: return\n@@ -1280,13 +1302,17 @@\n   else: return -1\n \n proc methodScope(methodRef: FunctionRef; args: seq[SlipValue]; caller: ScopeRef): ScopeRef =\n+  let frameStart = allocs()\n   result = newScopeRef(methodRef.definition, caller)\n+  let middle = allocs()\n+  charges.frames += middle - frameStart\n   # The table's default first insertion reserves 32 entries even for a unary call.\n   let count = methodRef.sig.params.len + ord(methodRef.sig.rest.len > 0)\n   if count > 0: result.bindings[] = initOrderedTable[string, SlipValue](count)\n   for i, parameter in methodRef.sig.params: bindLocal(result, parameter.name, args[i])\n   if methodRef.sig.rest.len > 0:\n     bindLocal(result, methodRef.sig.rest, listValue(args[methodRef.sig.params.len .. ^1]))\n+  charges.bindings += allocs() - middle\n \n proc newMethod*(sig: SigRef; body: CodeRef; definition: ScopeRef): SlipValue =\n   let sig = copySymbolic(sigValue(sig)).sigVal\n"
+    },
+    "after": {
+      "samples_per_row": 7,
+      "rows": [
+        {
+          "name": "function-calls",
+          "iterations": 0,
+          "total": 18,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 5,
+            "arguments": 3,
+            "stores": 2,
+            "lookups": 0,
+            "assignment": 0,
+            "literals": 2
+          }
+        },
+        {
+          "name": "function-calls",
+          "iterations": 1,
+          "total": 32,
+          "charges": {
+            "frames": 8,
+            "bindings": 4,
+            "reversal": 9,
+            "arguments": 7,
+            "stores": 2,
+            "lookups": 0,
+            "assignment": 0,
+            "literals": 2
+          }
+        },
+        {
+          "name": "function-calls",
+          "iterations": 1000,
+          "total": 14018,
+          "charges": {
+            "frames": 4004,
+            "bindings": 2002,
+            "reversal": 4005,
+            "arguments": 4003,
+            "stores": 2,
+            "lookups": 0,
+            "assignment": 0,
+            "literals": 2
+          }
+        },
+        {
+          "name": "inline-loop",
+          "iterations": 0,
+          "total": 18,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 5,
+            "arguments": 3,
+            "stores": 2,
+            "lookups": 0,
+            "assignment": 0,
+            "literals": 2
+          }
+        },
+        {
+          "name": "inline-loop",
+          "iterations": 1,
+          "total": 24,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 8,
+            "arguments": 6,
+            "stores": 2,
+            "lookups": 0,
+            "assignment": 0,
+            "literals": 2
+          }
+        },
+        {
+          "name": "inline-loop",
+          "iterations": 1000,
+          "total": 6018,
+          "charges": {
+            "frames": 4,
+            "bindings": 2,
+            "reversal": 3005,
+            "arguments": 3003,
+            "stores": 2,
+            "lookups": 0,
+            "assignment": 0,
+            "literals": 2
+          }
+        }
+      ],
+      "instrumentation": "--- nim/src/slip_nim/core.nim\t2026-12-18 19:51:11.023457000 +1100\n+++ /home/bats/.local/share/opencode-v2-pilot/tmp/opencode/nimport.oEIcp6PU/performance/nim/src/slip_nim/core.nim\t2026-12-18 19:52:59.446179113 +1100\n@@ -88,7 +88,12 @@\n proc scopeSet*(scope: ScopeRef; key: string; value: SlipValue): SlipValue {.discardable.}\n proc assignedValue(previous, value: SlipValue): SlipValue\n \n+type Charges* = object\n+  frames*, bindings*, reversal*, arguments*, stores*, lookups*, assignment*, literals*: int\n+var charges* {.threadvar.}: Charges\n+template allocs(): int = getMemCounters()[0]\n proc bindLocal*(scope: ScopeRef; key: string; value: SlipValue) =\n+  discard\n   if key == \"meta\" and scope.target == nil:\n     raise newException(ValueError, \"meta is reserved for scope metadata\")\n   if scope.target == nil: scope.bindings[key] = value\n@@ -691,14 +696,21 @@\n \n proc takeArguments(minimum, maximum: int; stack: var seq[SlipValue];\n                     scope: ScopeRef; supplied: openArray[SlipValue]): seq[SlipValue] =\n+  var argStart = allocs()\n   result = newSeqOfCap[SlipValue](max(supplied.len, min(minimum, supplied.len + stack.len)))\n+  discard\n   result.add(supplied)\n   while stack.len > 0:\n     when defined(slipTraceWork): inc work.operandChecks\n     if isPiped(stack[^1]): break\n-    result.add(read(stack.pop(), scope))\n+    charges.arguments += allocs() - argStart\n+    let item = read(stack.pop(), scope)\n+    argStart = allocs()\n+    result.add(item)\n   if result.len < minimum: raise newException(SlipTypeError, \"Missing arguments\")\n+  charges.arguments += allocs() - argStart\n   if result.len > maximum: raise newException(SlipTypeError, \"Too many arguments\")\n+  discard\n \n proc nativeFunction*(name: string; minimum, maximum: int;\n                      native: NativeFn): SlipValue =\n@@ -765,12 +777,14 @@\n   for i in 0 ..< count:\n     try:\n       # Top-level definitions bind only the next statement, in source order.\n+      let reverseStart = allocs()\n       var stack = if prepared == nil:\n           var affected: HashSet[string]\n           var unknown = false\n           reversed(prepareRow(code.rows[i].items, scope, default(HashSet[string]),\n                               affected, unknown, raw = true))\n         else: reversed(prepared.expressions[i])\n+      charges.reversal += allocs() - reverseStart\n       result = evaluate(stack, scope)\n     except ReturnSignal: raise\n     except CatchableError, OverflowDefect:\n@@ -817,7 +831,9 @@\n   code.rows\n \n proc literal(code: CodeRef): CodeRef =\n-  CodeRef(original: code, prepared: code.prepared, streamType: code.streamType)\n+  let start = allocs()\n+  result = CodeRef(original: code, prepared: code.prepared, streamType: code.streamType)\n+  charges.literals += allocs() - start\n \n proc copySymbolic*(value: SlipValue; preparation = true): SlipValue =\n   result = value\n@@ -1008,7 +1024,9 @@\n     elif working.len == 1: value = read(working.pop(), scope)\n     else: raise newException(SlipTypeError, \"Pipe requires a left input\")\n   else: value = evaluate(working, scope)\n-  store(location, value)\n+  let storeStart = allocs()\n+  result = store(location, value)\n+  charges.stores += allocs() - storeStart\n \n proc pathOperation(path: PathRef): SlipValue =\n   let plain = path.keys.len == 1 and path.keys[0].kind == psName and\n@@ -1018,7 +1036,9 @@\n   of pmGet, pmPipe:\n     if plain:\n       result = getterValue(proc(scope: ScopeRef): SlipValue =\n-        dereference(scopeGet(scope, name), scope), true)\n+        let start = allocs()\n+        result = dereference(scopeGet(scope, name), scope)\n+        charges.lookups += allocs() - start, true)\n     else:\n       result = getterValue(proc(scope: ScopeRef): SlipValue = getPath(path, scope), true)\n     if path.mode == pmPipe: result = pipeValue(result)\n@@ -1030,9 +1050,14 @@\n       # Borrow the prepared name directly. Only a leading pipe needs the old value.\n       if plain and (expression.len == 0 or not isPiped(expression[^1])):\n         let value = evaluate(expression, scope)\n-        return store(scopeRefValue(scope), key, value)\n+        let start = allocs()\n+        result = store(scopeRefValue(scope), key, value)\n+        charges.stores += allocs() - start\n+        return\n+      let locateStart = allocs()\n       let location = if plain: Location(kind: oneEntry, entry: (scopeRefValue(scope), key))\n                      else: locate(path, scope)\n+      charges.assignment += allocs() - locateStart\n       if location.kind != manyEntries: return assign(location, expression, scope)\n       result = listValue(newSeqOfCap[SlipValue](location.entries.len))\n       if location.entries.len == 0: return\n@@ -1285,13 +1310,17 @@\n   else: return -1\n \n proc methodScope(methodRef: FunctionRef; args: seq[SlipValue]; caller: ScopeRef): ScopeRef =\n+  let frameStart = allocs()\n   result = newScopeRef(methodRef.definition, caller)\n+  let middle = allocs()\n+  charges.frames += middle - frameStart\n   # The table's default first insertion reserves 32 entries even for a unary call.\n   let count = methodRef.sig.params.len + ord(methodRef.sig.rest.len > 0)\n   if count > 0: result.bindings[] = initOrderedTable[string, SlipValue](count)\n   for i, parameter in methodRef.sig.params: bindLocal(result, parameter.name, args[i])\n   if methodRef.sig.rest.len > 0:\n     bindLocal(result, methodRef.sig.rest, listValue(args[methodRef.sig.params.len .. ^1]))\n+  charges.bindings += allocs() - middle\n \n proc newMethod*(sig: SigRef; body: CodeRef; definition: ScopeRef): SlipValue =\n   let sig = copySymbolic(sigValue(sig)).sigVal\n"
+    }
+  },
+  "builds": {
+    "benchmark": "60a0bbe76d899e6196f511401e26a20cfd2ba05ca40b9d91b0f2595a429336af",
+    "session_costs": "52c6f589ed75c0adb5f0cf1e68058c78127588e974e2bf990abcf461a93bb4f6",
+    "base/benchmark": "8a24b81453e49fe0f73365325cfcb2c84d36d07399cb84db534cffe9800e4590",
+    "base/session_costs": "6fadcb1c25693d012d4af2ccf07568ab5aad95f0f84eb69486b56057489030d7",
+    "allocations": "3262e31b4b64530825e1c9dcc4b463897b18e6506e121e3ed002f73bc10794fb",
+    "trace_work": "ea356da695c5380b6211d323a98b5a4604ca1a1b363ed8ebed3e97e94507a109",
+    "before-profile": "3beaee6c7e5e65ec81401a810c0d6c4657b7f257a1d0e13a7eec1108aac8312a",
+    "after-profile": "204817ab654b91a72b97a97c26c0adb0b0dfe484a811361e735b0bfed3b7bb0c",
+    "before-count": "835769e332a9ba30951f60c727036a3144af7d0b55e7daa34f876b158e5c17cb",
+    "after-count": "21204da1f332bdaa0255f445e93b8d604730b201718f03496afdea36596e42c2",
+    "../alloc8": "962825b3ad596b687d81b307dc6ff49b75f69e5b3cc3c1a001e3d51ea2f13f1e"
+  },
+  "commands": [
+    "nim c --parallelBuild:4 --hints:off --warnings:off -d:release --boundChecks:on --overflowChecks:on --nimcache:$P/basecache --out:$P/base/$tool $P/base/nim/tools/$tool.nim",
+    "nim c --parallelBuild:5 --hints:off --warnings:off -d:release --boundChecks:on --overflowChecks:on $flags --nimcache:$P/sc --out:$P/$tool nim/tools/$tool.nim"
+  ],
+  "notes": [
+    "A5 copy plus identical session_costs probe. benchmark and session_costs timed without instrumentation; allocations and matched counters use -d:nimTypeNames, trace_work uses -d:slipTraceWork.",
+    "session_costs: one warmup then seven samples in ns; new-evaluator includes close, background I/O off, parser already loaded. first-script excludes creation. Workload timings here are batches of 64. load-unbound times serialized restoration; copy-unbound times independent symbolic copies.",
+    "Instrumented copies only: category deltas around operations exclude nested reads and RHS evaluation. Ordinary and attributed counters checked at all iteration counts. Python profile counts calls, not allocations."
+  ],
+  "trace": [
+    {
+      "name": "loop-sum",
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 5007,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 3003
+      }
+    },
+    {
+      "name": "function-calls",
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 6007,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 4003
+      }
+    },
+    {
+      "name": "traverse-objects",
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 192,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 55
+      }
+    },
+    {
+      "depth": 1,
+      "size": 1,
+      "iterations": 1,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 8,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 1,
+      "size": 1,
+      "iterations": 10,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 8,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 1,
+      "size": 1,
+      "iterations": 100,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 8,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 1,
+      "size": 20,
+      "iterations": 1,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 27,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 1,
+      "size": 20,
+      "iterations": 10,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 27,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 1,
+      "size": 20,
+      "iterations": 100,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 27,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 1,
+      "size": 200,
+      "iterations": 1,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 207,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 1,
+      "size": 200,
+      "iterations": 10,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 207,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 1,
+      "size": 200,
+      "iterations": 100,
+      "cold": {
+        "scans": 4,
+        "preparedRows": 207,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 4,
+      "size": 1,
+      "iterations": 1,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 11,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 4,
+      "size": 1,
+      "iterations": 10,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 11,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 4,
+      "size": 1,
+      "iterations": 100,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 11,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 4,
+      "size": 20,
+      "iterations": 1,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 30,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 4,
+      "size": 20,
+      "iterations": 10,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 30,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 4,
+      "size": 20,
+      "iterations": 100,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 30,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 4,
+      "size": 200,
+      "iterations": 1,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 210,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 4,
+      "size": 200,
+      "iterations": 10,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 210,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 4,
+      "size": 200,
+      "iterations": 100,
+      "cold": {
+        "scans": 7,
+        "preparedRows": 210,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 12,
+      "size": 1,
+      "iterations": 1,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 19,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 12,
+      "size": 1,
+      "iterations": 10,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 19,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 12,
+      "size": 1,
+      "iterations": 100,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 19,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 12,
+      "size": 20,
+      "iterations": 1,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 38,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 12,
+      "size": 20,
+      "iterations": 10,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 38,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 12,
+      "size": 20,
+      "iterations": 100,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 38,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    },
+    {
+      "depth": 12,
+      "size": 200,
+      "iterations": 1,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 218,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 9,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 6
+      }
+    },
+    {
+      "depth": 12,
+      "size": 200,
+      "iterations": 10,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 218,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 45,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 33
+      }
+    },
+    {
+      "depth": 12,
+      "size": 200,
+      "iterations": 100,
+      "cold": {
+        "scans": 15,
+        "preparedRows": 218,
+        "copiedRows": 0,
+        "evaluations": 1,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 2
+      },
+      "warm": {
+        "scans": 0,
+        "preparedRows": 0,
+        "copiedRows": 0,
+        "evaluations": 405,
+        "rankings": 0,
+        "dynamicReads": 0,
+        "selections": 0,
+        "locations": 0,
+        "operandChecks": 303
+      }
+    }
+  ],
+  "loop_sum": {
+    "samples_per_row": 7,
+    "rows": [
+      {
+        "n": 0,
+        "events": 18,
+        "charges": {
+          "frames": 4,
+          "bindings": 2,
+          "reversal": 5,
+          "arguments": 3,
+          "stores": 2,
+          "lookups": 0,
+          "assignment": 0,
+          "literals": 2
+        }
+      },
+      {
+        "n": 1,
+        "events": 24,
+        "charges": {
+          "frames": 4,
+          "bindings": 2,
+          "reversal": 8,
+          "arguments": 6,
+          "stores": 2,
+          "lookups": 0,
+          "assignment": 0,
+          "literals": 2
+        }
+      },
+      {
+        "n": 1000,
+        "events": 6018,
+        "charges": {
+          "frames": 4,
+          "bindings": 2,
+          "reversal": 3005,
+          "arguments": 3003,
+          "stores": 2,
+          "lookups": 0,
+          "assignment": 0,
+          "literals": 2
+        }
+      }
+    ],
+    "source": "import std/[json, os]\nimport slip_nim\nlet root = currentSourcePath().parentDir.parentDir.parentDir\nlet vm = newEvaluator(loadSlipParser(root),backgroundIO=false)\ndiscard vm.run(readFile(root / \"benchmarks/python_overhead.slip\"))\nlet fn = scopeGet(vm.scope, \"loop-sum\")\nfor n in [0, 1, 1000]:\n  let args = [intValue(n)]\n  for i in 0..9:\n    charges = Charges()\n    let start = getMemCounters()[0]\n    let res = invoke(fn, args, vm.scope)\n    let count = getMemCounters()[0] - start\n    doAssert res.intVal == n*(n-1) div 2 and args[0].intVal == n and vm.effects.len == 0\n    if i >= 3: echo %*{\"n\": n, \"events\": count, \"charges\": charges}\nvm.close()\n",
+    "python_disassembly": " 29           0 RESUME                   0\n\n 30           2 LOAD_CONST               1 (0)\n              4 STORE_FAST               1 (total)\n\n 31           6 LOAD_CONST               1 (0)\n              8 STORE_FAST__LOAD_FAST     2 (i)\n\n 32          10 LOAD_FAST__LOAD_FAST     2 (i)\n             12 LOAD_FAST                0 (count)\n             14 COMPARE_OP_INT           2 (<)\n             18 POP_JUMP_IF_FALSE       16 (to 52)\n\n 33     >>   20 LOAD_FAST__LOAD_FAST     1 (total)\n             22 LOAD_FAST                2 (i)\n             24 BINARY_OP_ADD_INT        0 (+)\n             28 STORE_FAST__LOAD_FAST     1 (total)\n\n 34          30 LOAD_FAST__LOAD_CONST     2 (i)\n             32 LOAD_CONST               2 (1)\n             34 BINARY_OP_ADD_INT        0 (+)\n             38 STORE_FAST__LOAD_FAST     2 (i)\n\n 32          40 LOAD_FAST__LOAD_FAST     2 (i)\n             42 LOAD_FAST                0 (count)\n             44 COMPARE_OP_INT           2 (<)\n             48 POP_JUMP_IF_FALSE        1 (to 52)\n             50 JUMP_BACKWARD           16 (to 20)\n\n 35     >>   52 LOAD_FAST                1 (total)\n             54 RETURN_VALUE\n",
+    "python_calls_disassembly": " 42           0 RESUME                   0\n\n 43           2 LOAD_CONST               1 (0)\n              4 STORE_FAST               1 (total)\n\n 44           6 LOAD_CONST               1 (0)\n              8 STORE_FAST__LOAD_FAST     2 (i)\n\n 45          10 LOAD_FAST__LOAD_FAST     2 (i)\n             12 LOAD_FAST                0 (count)\n             14 COMPARE_OP_INT           2 (<)\n             18 POP_JUMP_IF_FALSE       22 (to 64)\n\n 46     >>   20 LOAD_GLOBAL_MODULE       1 (NULL + increment)\n             30 LOAD_FAST                1 (total)\n             32 CALL_PY_EXACT_ARGS       1\n             40 STORE_FAST__LOAD_FAST     1 (total)\n\n 47          42 LOAD_FAST__LOAD_CONST     2 (i)\n             44 LOAD_CONST               2 (1)\n             46 BINARY_OP_ADD_INT        0 (+)\n             50 STORE_FAST__LOAD_FAST     2 (i)\n\n 45          52 LOAD_FAST__LOAD_FAST     2 (i)\n             54 LOAD_FAST                0 (count)\n             56 COMPARE_OP_INT           2 (<)\n             60 POP_JUMP_IF_FALSE        1 (to 64)\n             62 JUMP_BACKWARD           22 (to 20)\n\n 48     >>   64 LOAD_FAST                1 (total)\n             66 RETURN_VALUE\n",
+    "python_command": "dis.Bytecode(f, adaptive=True).dis() after 40 f(1000) warmups on CPython 3.12.11",
+    "profile": "Flat profile:\n\nEach sample counts as 0.01 seconds.\n  %   cumulative   self              self     total           \n time   seconds   seconds    calls  Ts/call  Ts/call  name    \n 13.33      1.99     1.99                             eqcopy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u293\n  7.37      3.09     1.10                             eqsink___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u299\n  7.10      4.15     1.06                             eqdestroy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u290\n  6.56      5.13     0.98                             evaluate__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1434\n  6.16      6.05     0.92                             lookup__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u12080\n  5.09      6.81     0.76                             execute__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1376\n  3.62      7.35     0.54                             invoke__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1437\n  3.48      7.87     0.52                             rawAlloc__system_u7157\n  3.22      8.35     0.48                             pipeline__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u11917\n  3.01      8.80     0.45                             takeArguments__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u11617\n  2.95      9.24     0.44                             eqdestroy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u331\n  2.61      9.63     0.39                             rawDealloc__system_u7533.constprop.0\n  2.55     10.01     0.38                             read__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1543\n  2.48     10.38     0.37                             colonanonymous___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u15436\n  2.48     10.75     0.37                             setLen__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u4769\n  2.41     11.11     0.36                             hash__pureZhashes_u586\n  2.34     11.46     0.35                             getOrDefault__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u9489\n  2.21     11.79     0.33                             colonanonymous___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u15425\n  2.01     12.09     0.30                             shrink__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u4777\n  1.21     12.27     0.18                             nativeAdd__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZlibrary_u32\n  1.21     12.45     0.18                             nativeWhile__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZlibrary_u390\n  1.14     12.62     0.17                             rawGet__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u10174\n  1.07     12.78     0.16                             scopeGet__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u12196\n  1.00     12.93     0.15                             X5BX5Deq___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u10007\n  1.00     13.08     0.15                             bindLocal__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1456\n  0.94     13.22     0.14                             add__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u14462\n  0.94     13.36     0.14                             dereference__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1563\n  0.94     13.50     0.14                             scopeSet__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u1449\n  0.80     13.62     0.12                             newSeqPayloadUninit\n  0.80     13.74     0.12                             rememberCycle__system_u3585\n  0.67     13.84     0.10                             colonanonymous___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u11836\n  0.67     13.94     0.10                             eqdup___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u296\n  0.67     14.04     0.10                             nativeLt__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZlibrary_u265\n  0.60     14.13     0.09                             add__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u11645\n  0.60     14.22     0.09                             eqdestroy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u12054\n  0.54     14.30     0.08                             prepareSeqAddUninit.constprop.0\n  0.47     14.37     0.07                             at___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u11841\n  0.47     14.44     0.07                             store__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u4589\n  0.40     14.50     0.06                             eqdestroy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u10504\n  0.40     14.56     0.06                             isTruthy__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u12205\n  0.33     14.61     0.05                             colonanonymous___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u11758\n  0.33     14.66     0.05                             eqwasMoved___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u287\n  0.33     14.71     0.05                             scopeRefValue__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u5470\n  0.27     14.75     0.04                             eqwasMoved___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u328\n  0.20     14.78     0.03                             _init\n  0.20     14.81     0.03                             eqcopy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZcore_u12057\n  0.20     14.84     0.03                             getOrDefault__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u9371\n  0.13     14.86     0.02                             alignedDealloc\n  0.13     14.88     0.02                             cmp__system_u8999\n  0.07     14.89     0.01                             eqdestroy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u397\n  0.07     14.90     0.01                             eqdestroy___OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u924\n  0.07     14.91     0.01                             hash__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u231\n  0.07     14.92     0.01                             keyOf__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u5793\n  0.07     14.93     0.01                             rawInsert__OOZOOZOOZOOZOOZOOZOOZOOZOOZmntZxZmabanditsZcodeZslipZnimZsrcZslip95nimZvalue_u11010\n",
+    "sample_source": "import std/os\nimport slip_nim\nlet root = getCurrentDir()\nlet vm = newEvaluator(loadSlipParser(root), backgroundIO=false)\ndiscard vm.run(readFile(root / \"benchmarks/python_overhead.slip\"))\nlet fn = scopeGet(vm.scope, \"loop-sum\")\nlet args = [intValue(1000)]\necho \"sizeof(SlipValue)=\", sizeof(SlipValue)\nfor n in 1..12000:\n  doAssert invoke(fn, args, vm.scope).intVal == 499500\ndoAssert args[0].intVal == 1000 and vm.effects.len == 0\nvm.close()\n",
+    "sample_binary": "6078c5851a7f2b4e98501f9c206b91a50c476eee7d93bb488aea066d35f23e5b",
+    "profile_command": "nim c --parallelBuild:4 --hints:off --warnings:off -d:ssl --path:$PWD/nim/src --path:$KOINE_NIM_PATH -d:release --boundChecks:on --overflowChecks:on --passL:-pg --passL:-no-pie --nimcache:$P/profc --out:$P/sample $P/sample.nim; GMON_OUT_PREFIX=$P/samples $P/sample; gprof -p -b $P/sample $P/samples.*",
+    "notes": "Flat executable CPU samples, including one setup and 12000 loop-sum calls. Link-only profiling, no per-call counters. Generated C confirms value_u293, value_u299 and value_u290 operate on SlipValue (24 bytes); aggregate 27.8%. Percentages are approximate self-time, not savings predictions."
+  },
+  "processes": {
+    "A5": {
+      "binary": "1a89afbb14069e0921c0a533f3c7a24cbb04b2de818c295b6d4594deeba3c035",
+      "1 sessions x 0 scripts": [
+        72825982,
+        74318895,
+        75069573,
+        73941786,
+        90426289,
+        108532082,
+        114768726
+      ],
+      "1 sessions x 1 scripts": [
+        121554212,
+        116363012,
+        117455521,
+        115869391,
+        118392739,
+        124112609,
+        122918059
+      ],
+      "1 sessions x 50 scripts": [
+        168085082,
+        168407199,
+        165672729,
+        161554924,
+        170678032,
+        168121412,
+        163383016
+      ],
+      "20 sessions x 1 scripts": [
+        1823880621,
+        1594392224,
+        2149394594,
+        2231207794,
+        1679766367,
+        1697224844,
+        2142601413
+      ]
+    },
+    "current": {
+      "binary": "bdc09cd9ee60f856e0956ced73897c1ff890c46f0a3a004be8d8ccb3ea826cbb",
+      "1 sessions x 0 scripts": [
+        113926816,
+        111348351,
+        116366289,
+        111109504,
+        109507582,
+        118662528,
+        105233045
+      ],
+      "1 sessions x 1 scripts": [
+        106497523,
+        109765330,
+        99692145,
+        95381232,
+        100090467,
+        97712578,
+        99274261
+      ],
+      "1 sessions x 50 scripts": [
+        138816113,
+        121269345,
+        122179702,
+        134628541,
+        138454649,
+        129261156,
+        129594775
+      ],
+      "20 sessions x 1 scripts": [
+        116373022,
+        116789472,
+        110250125,
+        117679645,
+        105696455,
+        106749030,
+        105515347
+      ]
+    },
+    "scope": "Release probe wall ns, startup through shutdown, background I/O off, warm disk cache. A5 uses one process per session, current one per sample. Each script evaluates 1 + 2 and verifies 3 and empty effects."
+  },
+  "processes_during_build": {
+    "A5": {
+      "binary": "1a89afbb14069e0921c0a533f3c7a24cbb04b2de818c295b6d4594deeba3c035",
+      "1 sessions x 0 scripts": [
+        62794510,
+        76405388,
+        57165068,
+        100164886,
+        115692038,
+        92670497,
+        92533108
+      ],
+      "1 sessions x 1 scripts": [
+        80250445,
+        64553560,
+        73280701,
+        90429082,
+        76624137,
+        76649768,
+        79703196
+      ],
+      "1 sessions x 50 scripts": [
+        219980778,
+        259348362,
+        243199689,
+        185133748,
+        242544615,
+        263200967,
+        268326963
+      ],
+      "20 sessions x 1 scripts": [
+        2432171310,
+        1132163220,
+        1539378492,
+        2109319972,
+        1809732383,
+        2028286230,
+        2430728090
+      ]
+    },
+    "current": {
+      "binary": "bdc09cd9ee60f856e0956ced73897c1ff890c46f0a3a004be8d8ccb3ea826cbb",
+      "1 sessions x 0 scripts": [
+        115166393,
+        112638401,
+        109040444,
+        107974051,
+        107523045,
+        99286696,
+        116304272
+      ],
+      "1 sessions x 1 scripts": [
+        106805878,
+        124581549,
+        120057966,
+        107025482,
+        98417248,
+        103109149,
+        100984623
+      ],
+      "1 sessions x 50 scripts": [
+        144675398,
+        140898749,
+        140947269,
+        143049086,
+        145794244,
+        147854165,
+        134975092
+      ],
+      "20 sessions x 1 scripts": [
+        130898206,
+        138617621,
+        136971548,
+        132774241,
+        126026283,
+        116333952,
+        112995345
+      ]
+    },
+    "scope": "Release probe wall ns, startup through shutdown, background I/O off, warm disk cache. A5 uses one process per session, current one per sample. Each script evaluates 1 + 2 and verifies 3 and empty effects."
+  },
+  "paired_process_setup": {
+    "columns": [
+      "wall_ms",
+      "user_ms",
+      "system_ms"
+    ],
+    "order": "alternating A5/current and current/A5, zero scripts, warm disk, background off",
+    "A5": [
+      [
+        118.235281,
+        53.17200000000001,
+        20.450000000000003
+      ],
+      [
+        117.813369,
+        38.29399999999997,
+        34.464999999999996
+      ],
+      [
+        73.398595,
+        9.076000000000029,
+        22.691000000000017
+      ],
+      [
+        116.46674,
+        60.773000000000025,
+        12.153999999999998
+      ],
+      [
+        71.182137,
+        15.724000000000016,
+        15.723000000000015
+      ],
+      [
+        115.40323,
+        54.70199999999992,
+        16.831999999999987
+      ],
+      [
+        71.022907,
+        13.440000000000008,
+        17.920000000000048
+      ],
+      [
+        117.608776,
+        57.87100000000001,
+        15.432000000000002
+      ],
+      [
+        71.342494,
+        15.480999999999966,
+        15.480999999999966
+      ],
+      [
+        118.918227,
+        44.75200000000002,
+        29.83399999999997
+      ],
+      [
+        88.628308,
+        17.985999999999947,
+        13.490000000000002
+      ],
+      [
+        122.450632,
+        55.75300000000005,
+        19.910999999999955
+      ],
+      [
+        75.110469,
+        18.131000000000007,
+        15.109000000000039
+      ],
+      [
+        127.02838,
+        54.01100000000003,
+        23.147999999999946
+      ]
+    ],
+    "current": [
+      [
+        122.400769,
+        48.840999999999994,
+        28.491000000000003
+      ],
+      [
+        73.15535,
+        17.903000000000002,
+        14.321999999999987
+      ],
+      [
+        115.482154,
+        50.746000000000016,
+        21.74799999999999
+      ],
+      [
+        72.812294,
+        23.873999999999953,
+        7.958999999999994
+      ],
+      [
+        114.341519,
+        65.63799999999998,
+        4.688999999999998
+      ],
+      [
+        71.376901,
+        11.580000000000034,
+        19.29899999999998
+      ],
+      [
+        115.846055,
+        51.70300000000005,
+        19.88599999999996
+      ],
+      [
+        72.719234,
+        26.974999999999973,
+        5.395000000000039
+      ],
+      [
+        118.01271,
+        50.480999999999995,
+        23.299000000000014
+      ],
+      [
+        71.107767,
+        19.326000000000064,
+        11.595999999999995
+      ],
+      [
+        125.887672,
+        43.98599999999997,
+        35.98800000000002
+      ],
+      [
+        77.335171,
+        19.869000000000025,
+        15.896000000000022
+      ],
+      [
+        121.10565,
+        56.00099999999997,
+        20.00099999999999
+      ],
+      [
+        71.917709,
+        23.282999999999944,
+        9.313000000000017
+      ]
+    ]
+  }
+}

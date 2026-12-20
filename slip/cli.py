@@ -39,12 +39,12 @@ def print_result(result):
 def run_script_file(file_path):
     path = Path(file_path).resolve()
     try:
-        source = path.read_text(encoding='utf-8')
-    except (OSError, UnicodeError) as error:
+        path.stat()
+    except OSError as error:
         print(f'Error reading {file_path}: {error}', file=sys.stderr)
         return 1
     with ScriptRunner() as runner:
-        result = runner.handle_script(source, source_path=path)
+        result = runner.handle_file(path)
         print_result(result)
         return int(result.status == 'err')
 

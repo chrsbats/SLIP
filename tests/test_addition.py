@@ -74,4 +74,5 @@ def test_addition_keeps_live_list_and_appended_host_object_live(source):
         raw['values'] = [4]
         changed = runner.handle_script('left[0]: 5')
         assert changed.status == 'ok', changed.error_message
-        assert raw['values'] == [5] and result.value[0] == 1
+        assert raw['values'] == [4] and runner.scope['left'] == [5]
+        assert result.value[0] == 1

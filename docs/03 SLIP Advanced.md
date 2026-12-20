@@ -138,6 +138,17 @@ else:
 
 Every execution returns an `ExecutionResult`. Its main fields are `status`, `value`, `error`, `error_message`, and `side_effects`.
 
+Use `runner.handle_file("mechanics.slip")` to preload file definitions into that
+same runner scope. File execution uses SLIP's persistent unbound-Code cache; fresh
+runners bind their own host functions. Relative resource paths and error locations
+follow the loaded file. `handle_script` remains the entry point for source strings.
+
+Runner construction uses the same cache for bundled `root.slip`. A persistent hit
+avoids standard-library parsing and returns isolated editable Code; definitions
+still execute and capture the receiving runner's bindings. This caches syntax,
+not live Scopes or resources. Normal source/pipeline invalidation and
+`SLIP_CACHE_DIR` settings also apply to the standard library.
+
 ### Expose host objects as data
 
 If a Python object implements `__getitem__`, `__setitem__`, and `__delitem__`, SLIP can use path access against it.
@@ -236,7 +247,7 @@ for the distinction between captured behavior, live operands, and quoted paths.
 
 ### Expose a public command API to Python
 
-Public commands cross the persisted-object boundary introduced in full in the next section. At that boundary, `host-object id` loads a live dispatchable object, `host-data id` returns its raw stored shape, and `as-slip` explicitly rehydrates data from other sources. `|command` automates the `host-object` path for prototype-typed parameters.
+Public commands cross the persisted-object boundary introduced in full in the next section. At that boundary, `host-object id` loads the native object and resolves its Scope metadata, `host-data id` returns the stored object unchanged, and `as-slip` validates Scope metadata from other sources without copying. `|command` automates the `host-object` path for prototype-typed parameters.
 
 When a host needs a schema for player-facing commands, keep the mechanics typed and adapt them at the boundary:
 
@@ -383,10 +394,18 @@ The usual embedded split is:
 
 The preferred host boundary has two entry points:
 
-- `host-object id` returns a live SLIP object and auto-rehydrates marked persisted data
-- `host-data id` returns the raw dict/list/value storage shape with no rehydration
+- `host-object id` returns the native object and resolves the selected object's Scope metadata
+- `host-data id` returns the stored dict/list/value unchanged
 
-Use `host-object` when you want normal SLIP behavior such as prototype dispatch. Use `host-data` when you want persistence-shaped data.
+Both retain the actual Python dict/list or Etcher RD/RL. Scope recognition follows
+metadata, not the gateway: marked values support typing and dispatch in either
+case, including values nested inside ordinary dicts/lists or persistent containers.
+There is no recursive container conversion or replacement-following proxy.
+
+Ordinary assignment keeps references. If `saved: obj.child` reads an RD and the
+host later replaces `obj.child`, `saved` still refers to the original persistent
+object. Fresh reads of `obj.child` see the replacement. Assigning an existing RD/RL
+elsewhere links that object; inserting a new plain dict/list lets Etcher ingest it.
 
 ### Use `host-object` for live entities
 
@@ -410,22 +429,28 @@ Use this form to inspect or manipulate the stored shape directly.
 
 ### Use `as-slip` outside the host boundary
 
-Sometimes data comes from somewhere other than `host-object`, but you still want it to become a real SLIP object that participates in prototype dispatch.
-
-That is what `as-slip` is for.
+`as-slip` validates Scope metadata and resolves the selected object's named
+prototype. It returns the original value without copying or walking the graph.
+Nested Scopes already participate in dispatch when encountered; they do not need
+individual hydration calls.
 
 ```slip
 obj: as-slip (host-data 'id:player-1')
 ```
 
-Rehydration follows these rules:
+Scope metadata follows these rules:
 
-- plain dicts and lists stay plain
-- `__slip__`-marked values are rehydrated recursively
-- `type: "scope"` creates a real `scope`
-- if `prototype` is present, it is resolved by name
+- plain dicts/lists and Etcher RD/RL retain their native types and identities
+- mappings with runtime Scope `meta` fields (`parent` or `type-id`) behave as Scopes
+- the version-1 `__slip__` marker with `type: "scope"` is also recognized directly
+- a stored `prototype` name is resolved in the receiving lexical environment
 - unknown prototype names create a generated prototype that is reused by the runner
 - an existing non-scope binding with the prototype name raises an error
+
+`scope mapping` adds metadata to the supplied mutable mapping. `create Prototype`
+creates a new native mapping with a prototype reference. Scope fields retain normal
+prototype lookup; SLIP field collections exclude reserved metadata. Metadata such
+as an HTTP response's `meta.headers` does not make that response a Scope.
 
 ### Serialized shape
 
@@ -592,42 +617,145 @@ Write your own control flow when a normal function over a code block will make t
 
 ---
 
+## How do I adapt an existing function?
+
+The closure above remembers a number and adds it later. If you already have
+the function, `partial` can remember the first argument for you:
+
+```slip
+add-ten: partial add 10
+add-ten 7
+-- => 17
+```
+
+### Give a common call a name
+
+Suppose a trap deals 3 damage every time it fires. You know the damage
+when you set the trap. You only know the player's health when they step on it.
+
+```slip
+hit: fn {damage, hp} [hp - damage]
+trap: partial hit 3
+
+trap 10
+-- => 7
+trap 20
+-- => 17
+```
+
+`trap 10` calls `hit 3 10`. The saved `3` is still there for the next call.
+
+### Use `call` when the arguments arrive as data
+
+What if a combat log already contains the arguments? You can replay the hit
+without picking the values out of the log yourself.
+
+```slip
+hit: fn {damage, hp} [hp - damage]
+record: #{hp: 10, damage: 3}
+
+call hit record
+-- => 7
+call hit #[3, 10]
+-- => 7
+call hit #[3] #{hp: 10}
+-- => 7
+```
+
+`hit record` would pass one dictionary. `call hit record` supplies two
+arguments by name, so the order of the keys doesn't matter. With both a
+list and a dictionary, the list fills the first parameters and the names
+fill the rest.
+
+That works with the trap too. You've already supplied `damage`, so the
+only name you need is `hp`:
+
+```slip
+hit: fn {damage, hp} [hp - damage]
+trap: partial hit 3
+
+call trap #{hp: 10}
+-- => 7
+```
+
+### Record calls with `wrap`
+
+Now suppose you want to *write* that log. You could put `emit` inside
+`hit`, but then every hit would produce a log entry. Instead, make a
+version that records its calls and use it only where you need it.
+
+```slip
+trace: fn {target} [
+  wrap target (fn {args, names} [
+    emit 'audit' #[args, names]
+    call target args names
+  ])
+]
+
+hit: fn {damage, hp} [hp - damage]
+logged-hit: trace hit
+
+logged-hit 3 10
+-- => 7
+call logged-hit #[3] #{hp: 10}
+-- => 7
+```
+
+Both hits leave 7 health. Can you predict how the log entries differ?
+
+| Call | `args` | `names` |
+| --- | --- | --- |
+| `logged-hit 3 10` | `#[3, 10]` | `#{}` |
+| `call logged-hit #[3] #{hp: 10}` | `#[3]` | `#{hp: 10}` |
+
+`wrap` gives the inner function exactly what the caller supplied. The
+last line, `call target args names`, passes both collections on. That's
+why `trace` works without knowing the names `damage` or `hp`. Even if a
+guard fails, the next method can still match the arguments by name.
+
+### Takeaway
+
+- Use `partial` to save the first few arguments.
+- Use `call` to supply arguments you already have as data.
+- Use `wrap` to add behavior around a call. Forward both `args` and `names`.
+
+---
+
 ## How do I build and run code dynamically?
 
-This is the most advanced layer: build code at runtime, select targets dynamically, and then execute the result.
+So far the function was known in advance. Sometimes the name of the
+operation comes from data too. Start with `call` before building new code.
 
 ### Use `call` for dynamic invocation
 
-`call` is the escape hatch for dynamic function and path use.
-
-It can:
-
-- call a function with a list of args
-- invoke a target resolved from a runtime path or string
-- perform dynamic assignment or deletion
-
-Omitting the argument list means a zero-argument call. `call` always invokes;
-use `to-path` when constructing path data.
-
 ```slip
 call add #[1, 2]
+-- => 3
+call 'add' #[1, 2]
+-- => 3
 ```
+
+The first call receives the function. The second looks up `add` by name
+when the call runs. If you omit the arguments, `call` invokes the target
+with no arguments. To construct a path for later use, use `to-path`:
 
 ```slip
 p: to-path 'a.b'
 eq p `a.b`
 ```
 
+The path can also name a write or a deletion:
+
 ```slip
 call 'x:' #[10]
 call '~x' #[]
+-- => 10
 ```
-
-Use `call` when the target is only known at runtime. If the target is already static, ordinary SLIP syntax is clearer.
 
 ### Use `inject` and `splice`
 
-`inject` and `splice` let you build code from surrounding runtime values.
+What if the part that changes is a whole expression or a series of
+statements? `inject` and `splice` let you build code from surrounding values.
 
 #### `inject`
 

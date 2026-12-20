@@ -22,7 +22,7 @@ def parser():
     return Parser(load(GRAMMAR_PATH), base_path=GRAMMAR_PATH.parent)
 
 
-def parse(source):
+def parse(source, *, source_path=None):
     result = parser().parse(source)
     if result["status"] != "success":
         error = SyntaxError(
@@ -35,7 +35,7 @@ def parse(source):
         raise error
     code = transform(result["ast"])
 
-    attach_source(code, source)
+    attach_source(code, source, source_path)
     return code
 
 
@@ -43,7 +43,7 @@ def attach_source(value, source, path=None):
     if isinstance(value, Code):
         value.source_text = source
         value.source_path = path
-    if isinstance(value, list):
+    if isinstance(value, (list, Code)):
         for item in value:
             attach_source(item, source, path)
     elif is_dataclass(value):
@@ -354,7 +354,7 @@ def transform(node):
                     case "sig-kwarg":
                         fields = child["children"]
                         annotation = transform(fields["value"])
-                        if isinstance(annotation, list):
+                        if isinstance(annotation, (list, Code)):
                             if len(annotation) != 1:
                                 raise SyntaxError("Expected one annotation")
                             annotation = annotation[0]

@@ -7,7 +7,7 @@ from jsonschema.exceptions import ValidationError
 
 from .slip_core import (
     Code, Collection, Generic, IString, Lambda, Path, PathLiteral, Sig,
-    Template, invoke,
+    Template, invoke_named,
 )
 from .slip_syntax import parse
 
@@ -94,21 +94,22 @@ class PublicModule:
                     forms.append(description)
         return forms
 
+    def _command_schema(self, name, host_parameters):
+        forms = self._forms(self.public_exports[name], host_parameters)
+        if not forms:
+            raise ValueError(f"no JSON-compatible signatures: {name}")
+        return {
+            "type": "object", "required": ["function", "arguments"],
+            "properties": {
+                "function": {"const": name},
+                "arguments": forms[0] if len(forms) == 1 else {"anyOf": forms},
+            },
+            "additionalProperties": False,
+        }
+
     def json_schema(self, *, host_parameters=()):
-        branches = []
-        for name in self.public_names():
-            forms = self._forms(self.public_exports[name], host_parameters)
-            if not forms:
-                raise ValueError(f"no JSON-compatible signatures: {name}")
-            branches.append({
-                "type": "object", "required": ["function", "arguments"],
-                "properties": {
-                    "function": {"const": name},
-                    "arguments": forms[0] if len(forms) == 1
-                    else {"anyOf": forms},
-                },
-                "additionalProperties": False,
-            })
+        branches = [self._command_schema(name, host_parameters)
+                    for name in self.public_names()]
         return {"anyOf": branches} if branches else {"not": {}}
 
     def commands_schema(self, *, host_parameters=()):
@@ -117,10 +118,11 @@ class PublicModule:
         )}
 
     def validate_json_command(self, command, *, host_parameters=()):
-        validator = Draft202012Validator(self.json_schema(
-            host_parameters=host_parameters,
-        ))
-        validator.validate(command)
+        name = command.get("function") if isinstance(command, dict) else None
+        if not isinstance(name, str) or name not in self.public_exports:
+            raise ValidationError("unknown public command")
+        schema = self._command_schema(name, host_parameters)
+        Draft202012Validator(schema).validate(command)
 
     def run_json_command(self, command, *, host_arguments=None):
         host_arguments = {} if host_arguments is None else host_arguments
@@ -141,21 +143,9 @@ class PublicModule:
             except (ValueError, ValidationError) as error:
                 raise ValueError(f"invalid public command: {error}") from error
             function = self.public_exports[payload["function"]]
-            supplied = {**payload["arguments"], **host_arguments}
-            methods = function.methods if isinstance(function, Generic) \
-                else [function]
-            for method in methods:
-                names = [p.name for p in method.sig.parameters]
-                accepted = set(names)
-                if method.sig.rest:
-                    accepted.add(method.sig.rest)
-                if (all(name in supplied for name in names)
-                        and set(payload["arguments"]) <= accepted):
-                    args = [supplied[name] for name in names]
-                    if method.sig.rest:
-                        args.extend(supplied.get(method.sig.rest, []))
-                    return invoke(function, args, frame)
-            raise TypeError("No matching method")
+            return invoke_named(
+                function, (), payload["arguments"], frame, host_arguments,
+            )
 
         return self.runner._run(execute)
 
@@ -193,9 +183,10 @@ class PublicModule:
                     len(parameters):
                 ]
             try:
-                self.validate_json_command(
-                    command, host_parameters=host_parameters,
-                )
+                forms = self._forms(method, host_parameters)
+                if not forms:
+                    continue
+                Draft202012Validator(forms[0]).validate(command["arguments"])
             except ValidationError:
                 continue
             return command

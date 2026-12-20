@@ -207,7 +207,7 @@ def test_nested_persistent_host_objects_share_storage_and_dispatch(
             person: host-object 'person'
             place: host-object 'location'
             person.location.name: 'Harbor'
-            #[type-of raw = `dict`, type-of raw.tags = `list`, raw.tags[0],
+            #[type-of raw = `scope`, type-of raw.tags = `list`, raw.tags[0],
               describe person, describe person.location, place.name]
         ''')
         assert result.status == 'ok', result.error_message

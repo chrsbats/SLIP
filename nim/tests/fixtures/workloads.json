@@ -1,0 +1,350 @@
+{
+  "source_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+  "cases": [
+    {
+      "name": "loop-sum",
+      "arguments": [
+        1000
+      ],
+      "expected": 499500
+    },
+    {
+      "name": "function-calls",
+      "arguments": [
+        1000
+      ],
+      "expected": 1000
+    },
+    {
+      "name": "traverse-objects",
+      "arguments": [
+        [
+          {
+            "id": "item-0",
+            "name": "Item 0",
+            "visible": false,
+            "stats": {
+              "weight": 1
+            }
+          },
+          {
+            "id": "item-1",
+            "name": "Item 1",
+            "visible": true,
+            "stats": {
+              "weight": 2
+            }
+          },
+          {
+            "id": "item-2",
+            "name": "Item 2",
+            "visible": true,
+            "stats": {
+              "weight": 3
+            }
+          },
+          {
+            "id": "item-3",
+            "name": "Item 3",
+            "visible": false,
+            "stats": {
+              "weight": 4
+            }
+          },
+          {
+            "id": "item-4",
+            "name": "Item 4",
+            "visible": true,
+            "stats": {
+              "weight": 5
+            }
+          },
+          {
+            "id": "item-5",
+            "name": "Item 5",
+            "visible": true,
+            "stats": {
+              "weight": 6
+            }
+          },
+          {
+            "id": "item-6",
+            "name": "Item 6",
+            "visible": false,
+            "stats": {
+              "weight": 7
+            }
+          },
+          {
+            "id": "item-7",
+            "name": "Item 7",
+            "visible": true,
+            "stats": {
+              "weight": 8
+            }
+          },
+          {
+            "id": "item-8",
+            "name": "Item 8",
+            "visible": true,
+            "stats": {
+              "weight": 9
+            }
+          },
+          {
+            "id": "item-9",
+            "name": "Item 9",
+            "visible": false,
+            "stats": {
+              "weight": 10
+            }
+          },
+          {
+            "id": "item-10",
+            "name": "Item 10",
+            "visible": true,
+            "stats": {
+              "weight": 11
+            }
+          },
+          {
+            "id": "item-11",
+            "name": "Item 11",
+            "visible": true,
+            "stats": {
+              "weight": 12
+            }
+          },
+          {
+            "id": "item-12",
+            "name": "Item 12",
+            "visible": false,
+            "stats": {
+              "weight": 13
+            }
+          },
+          {
+            "id": "item-13",
+            "name": "Item 13",
+            "visible": true,
+            "stats": {
+              "weight": 14
+            }
+          },
+          {
+            "id": "item-14",
+            "name": "Item 14",
+            "visible": true,
+            "stats": {
+              "weight": 15
+            }
+          },
+          {
+            "id": "item-15",
+            "name": "Item 15",
+            "visible": false,
+            "stats": {
+              "weight": 16
+            }
+          },
+          {
+            "id": "item-16",
+            "name": "Item 16",
+            "visible": true,
+            "stats": {
+              "weight": 17
+            }
+          },
+          {
+            "id": "item-17",
+            "name": "Item 17",
+            "visible": true,
+            "stats": {
+              "weight": 18
+            }
+          },
+          {
+            "id": "item-18",
+            "name": "Item 18",
+            "visible": false,
+            "stats": {
+              "weight": 19
+            }
+          },
+          {
+            "id": "item-19",
+            "name": "Item 19",
+            "visible": true,
+            "stats": {
+              "weight": 20
+            }
+          },
+          {
+            "id": "item-20",
+            "name": "Item 20",
+            "visible": true,
+            "stats": {
+              "weight": 21
+            }
+          },
+          {
+            "id": "item-21",
+            "name": "Item 21",
+            "visible": false,
+            "stats": {
+              "weight": 22
+            }
+          },
+          {
+            "id": "item-22",
+            "name": "Item 22",
+            "visible": true,
+            "stats": {
+              "weight": 23
+            }
+          },
+          {
+            "id": "item-23",
+            "name": "Item 23",
+            "visible": true,
+            "stats": {
+              "weight": 24
+            }
+          },
+          {
+            "id": "item-24",
+            "name": "Item 24",
+            "visible": false,
+            "stats": {
+              "weight": 25
+            }
+          },
+          {
+            "id": "item-25",
+            "name": "Item 25",
+            "visible": true,
+            "stats": {
+              "weight": 26
+            }
+          },
+          {
+            "id": "item-26",
+            "name": "Item 26",
+            "visible": true,
+            "stats": {
+              "weight": 27
+            }
+          },
+          {
+            "id": "item-27",
+            "name": "Item 27",
+            "visible": false,
+            "stats": {
+              "weight": 28
+            }
+          },
+          {
+            "id": "item-28",
+            "name": "Item 28",
+            "visible": true,
+            "stats": {
+              "weight": 29
+            }
+          },
+          {
+            "id": "item-29",
+            "name": "Item 29",
+            "visible": true,
+            "stats": {
+              "weight": 30
+            }
+          },
+          {
+            "id": "item-30",
+            "name": "Item 30",
+            "visible": false,
+            "stats": {
+              "weight": 31
+            }
+          },
+          {
+            "id": "item-31",
+            "name": "Item 31",
+            "visible": true,
+            "stats": {
+              "weight": 32
+            }
+          },
+          {
+            "id": "item-32",
+            "name": "Item 32",
+            "visible": true,
+            "stats": {
+              "weight": 33
+            }
+          },
+          {
+            "id": "item-33",
+            "name": "Item 33",
+            "visible": false,
+            "stats": {
+              "weight": 34
+            }
+          },
+          {
+            "id": "item-34",
+            "name": "Item 34",
+            "visible": true,
+            "stats": {
+              "weight": 35
+            }
+          },
+          {
+            "id": "item-35",
+            "name": "Item 35",
+            "visible": true,
+            "stats": {
+              "weight": 36
+            }
+          },
+          {
+            "id": "item-36",
+            "name": "Item 36",
+            "visible": false,
+            "stats": {
+              "weight": 37
+            }
+          },
+          {
+            "id": "item-37",
+            "name": "Item 37",
+            "visible": true,
+            "stats": {
+              "weight": 38
+            }
+          },
+          {
+            "id": "item-38",
+            "name": "Item 38",
+            "visible": true,
+            "stats": {
+              "weight": 39
+            }
+          },
+          {
+            "id": "item-39",
+            "name": "Item 39",
+            "visible": false,
+            "stats": {
+              "weight": 40
+            }
+          }
+        ]
+      ],
+      "expected": [
+        26,
+        533
+      ]
+    }
+  ]
+}

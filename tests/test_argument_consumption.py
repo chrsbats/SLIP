@@ -1,4 +1,4 @@
-"""Calls use their own signature; grouping explicitly bounds nested values."""
+"""Syntax supplies arguments. Functions and dispatch accept or reject them."""
 
 import operator
 
@@ -9,34 +9,69 @@ from slip.slip_library import SOURCE, library_scope
 from slip.slip_syntax import parse
 
 
-@pytest.mark.parametrize('target', [operator.not_, operator.add])
-def test_required_pipe_argument_does_not_depend_on_its_targets_arity(target):
+@pytest.mark.parametrize('source', ['identity (|target)', '* 2 3', 'i: + 1'])
+def test_pipe_requires_a_left_input(source):
     scope = core.language_scope()
+    scope.update(identity=lambda x: x, target=operator.add)
+    with pytest.raises(TypeError, match='left input'):
+        core.execute(parse(source), scope)
+
+
+def test_call_boundaries_are_independent_of_arity():
+    scope = core.language_scope()
+    scope['all'] = lambda *args: args
+    supplied = core.execute(parse('all 1 2 mul 3'), scope)
+    assert supplied == (1, 2, operator.mul, 3)
+    with pytest.raises(TypeError, match='4 were given'):
+        core.execute(parse('add 1 2 mul 3'), scope)
+    core.execute(parse('op: |mul'), scope)
+    for source in ('add 1 2 |mul 3', '(add 1 2) * 3', '1 + 2 * 3',
+                   'add 1 2 op 3'):
+        assert core.execute(parse(source), scope) == 9
+    assert core.execute(parse('i: 5; i: + 1'), scope) == 6
+
+
+def test_count_error_follows_all_operand_effects_and_keeps_location():
     calls = []
-
-    def identity(value):
-        calls.append(value)
-        return value
-
-    scope['identity'], scope['target'] = identity, target
-    value = core.execute(parse('identity (|target)'), scope)
-    assert isinstance(value, core.Pipe)
-    assert value.target is target
-    assert calls == [value]
-
-
-def test_required_argument_reader_never_looks_up_the_pipe_targets_signature(
-    monkeypatch,
-):
-    def forbidden(*args):
-        raise AssertionError('argument reading inspected the next function')
-
-    monkeypatch.setattr(core, 'signature', forbidden)
-    value = core.Pipe(operator.not_)
-    stack = [value]
     scope = core.language_scope()
-    assert core.pop_arguments(1, 1, stack, scope, []) == [value]
-    assert stack == []
+    scope['mark'] = lambda n: calls.append(n) or n
+    with pytest.raises(TypeError) as error:
+        core.execute(parse('add (mark 1) (mark 2) (mark 3)'), scope)
+    assert calls == [1, 2, 3]
+    assert error.value.error_token['line'] == 1
+
+
+def test_live_parameter_does_not_regroup_the_call():
+    scope = core.language_scope()
+    scope['op'] = scope['*']
+    core.execute(parse('bad: fn {op} [1 op 2]; f: fn {op} [1 |op 2]'), scope)
+    assert core.execute(parse('f mul'), scope) == 2
+    with pytest.raises(TypeError, match='Expected a pipe'):
+        core.invoke(scope['bad'], [scope['*']], scope)
+
+
+@pytest.mark.parametrize('source', [
+    'true and +', 'false and +', 'false or *', 'true or *', 'if true |add',
+])
+def test_lazy_forms_do_not_consume_a_pipe_as_an_operand(source):
+    with pytest.raises(TypeError):
+        core.execute(parse(source), core.language_scope())
+
+
+def test_function_data_needs_no_signature_inspection():
+    class Data:
+        @property
+        def __signature__(self):
+            raise AssertionError('inspected a function passed as data')
+
+        def __call__(self):
+            raise AssertionError('invoked a function passed as data')
+
+    scope = core.language_scope()
+    scope.update(data=Data(), keep=lambda value: value)
+    core.execute(parse('via: |keep'), scope)
+    for source in ('keep data', 'data |keep', 'data via'):
+        assert core.execute(parse(source), scope) is scope['data']
 
 
 @pytest.mark.parametrize(('source', 'expected'), [
@@ -66,7 +101,7 @@ def test_required_argument_reader_never_looks_up_the_pipe_targets_signature(
     ('f: fn {a, b, c, d} [a + b + c + d]; '
      'example f {a: 1, b: 2, c: 3, d: 4 -> 10} |test', 1),
 ])
-def test_declared_counts_and_group_boundaries(source, expected):
+def test_group_and_pipe_boundaries(source, expected):
     scope = core.Scope(parent=library_scope())
     core.execute(parse(SOURCE), scope.root)
     assert core.execute(parse(source), scope) == expected
@@ -87,6 +122,54 @@ def test_optional_arguments_use_declared_defaults(source, expected):
     scope = library_scope()
     scope['optional'] = optional
     assert core.execute(parse(source), scope) == expected
+
+
+@pytest.mark.parametrize('variadic', [False, True])
+@pytest.mark.parametrize('live', [False, True])
+def test_pipe_target_is_read_after_the_call(variadic, live):
+    scope = core.language_scope()
+    boundary = core.Pipe(operator.add)
+    events = []
+
+    def lookup(scope):
+        events.append('read')
+        return boundary
+
+    def switch(value):
+        events.append('call')
+        boundary.target = operator.sub
+        return value
+
+    def optional(value, extra=0):
+        return switch(value + extra)
+
+    def collect(*values):
+        return switch(sum(values))
+
+    operation = collect if variadic else optional
+    term = core.Pipe(reader=lookup) if live else boundary
+    stack = [1, term, 5, operation]
+    assert core.evaluate(stack, scope) == 4
+    assert events == (['call', 'read'] if live else ['call'])
+    assert not stack
+
+
+def test_dispatch_uses_the_next_term_after_the_native_call():
+    scope = core.language_scope()
+    working = None
+
+    def start(*, stack):
+        nonlocal working
+        working = stack
+        return stack.pop()
+
+    def optional(value, extra=0):
+        working[-1] = core.Pipe(reader=lambda scope: operator.sub)
+        return value + extra
+
+    terms = [start, 5, core.Pipe(optional), core.Pipe(operator.add), 1]
+    assert core.execute(core.Code([terms]), scope) == 4
+    assert working == []
 
 
 def test_grouped_arguments_read_once_in_order_and_keep_the_saved_value():
@@ -115,6 +198,6 @@ def test_missing_required_values_fail_before_calling_the_function():
 
     scope = core.language_scope()
     scope['four'] = four
-    with pytest.raises(TypeError, match='Expected at least 4 arguments'):
+    with pytest.raises(TypeError, match='missing .*required positional'):
         core.execute(parse('four 1 2 3'), scope)
     assert calls == []

@@ -197,7 +197,7 @@ Calls are space-separated (no commas):
 
 ```slip
 -- The following returns 30
-add 10 20  
+add 10 20
 ```
 
 ### The pipe `|`
@@ -206,7 +206,7 @@ The pipe passes the value on the left as the first argument:
 
 ```slip
 -- Returns 30
-10 |add 20 
+10 |add 20
 -- Also returns 30
 10 |add 5 |mul 2
 ```
@@ -230,9 +230,10 @@ Call it:
 result: add-ten 5
 ```
 
-The function's signature determines how many argument values are read. A piped
-call supplies the saved value first and reads one fewer value. Parentheses evaluate
-a nested expression as one argument:
+The caller supplies the arguments. A statement acts like a pair of outer
+parentheses. Each call takes all operands up to the next pipe or the end of
+its group. A pipe supplies the previous result first. Parentheses evaluate
+a nested expression as one argument; a block `[...]` is one Code value:
 
 ```slip
 four: fn {a, b, c, d} [a + b + c + d]
@@ -243,10 +244,11 @@ four 1 2 (twice 3) 4
 -- => 13
 ```
 
-Variadic functions consume the remaining call arguments up to a pipe or statement
-boundary; parentheses can explicitly bound an inner call. Functions are also
-ordinary argument values: use `example four description` when passing `four` to
-another function. Callers do not infer that intent from a following pipe's arity.
+Fixed, optional and variadic calls use the same boundaries. SLIP evaluates
+ordinary operands once from left to right, then the function or overload
+dispatch checks the supplied arguments. `add 1 2 mul 3` passes four arguments,
+including the function `mul`, and fails. `add 1 2 |mul 3` returns 9. Use
+`example four description` when passing `four` to another function.
 
 A statement is an implicit evaluation group. A function used as a call head is
 called; missing arguments are errors, so both standalone `add` and `(add)` fail.
@@ -268,19 +270,33 @@ Use `return function` when returning a callable value from a function body.
 A bare callable before `|` is the input value: `time |format` passes the clock
 function, while `(time) |format` passes its result. This also makes
 `take-method |command |public` equivalent to `command take-method |public`.
-The distinction comes from the explicit pipe boundary, not either function's arity:
+The same rule applies to an infix alias:
 
 ```slip
 clock: fn {} [42]
 keep: fn {value} [return value]
+via: |keep
 is-fn (clock |keep)
 -- => true
-(clock) |keep
+is-fn (clock via)
+-- => true
+(clock) via
 -- => 42
 ```
 
-Pipe aliases used without `|` retain ordinary call and argument rules, including
-passing a saved alias as a function argument.
+`*` is an alias for `|mul`. Both need a left input. Write `mul 2 3` for a
+prefix call, not `* 2 3`. Pass the function `mul`, not `*` or `(|mul)`, as
+an argument. Use `|op` to pipe into a function parameter:
+
+```slip
+f: fn {op} [1 |op 2]
+f mul
+-- => 2
+```
+
+SLIP recognizes aliases when binding. A parameter or field cannot change
+where the call ends at runtime. An update such as `i: + 1` uses the existing
+`i` as its input. In `players.hp[< 50]`, each candidate supplies the input.
 
 A completed group supplies its result once, even when the result is a function.
 Use `call` to invoke that result explicitly:

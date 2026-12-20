@@ -1,0 +1,108 @@
+{
+  "scope": "Fresh native core/shared root/unchanged warm workloads; wider integration follows",
+  "tests": {
+    "debug": 70,
+    "release": 70
+  },
+  "standalone_cli_checks": 3,
+  "fresh_workload_cli_probes": [
+    {
+      "name": "loop-sum",
+      "result": 499500,
+      "source_sha256": "2b6aaf1c4ea27b4b78ac9aed1905fa164fb666309b925a5620861cfb61eac85f"
+    },
+    {
+      "name": "function-calls",
+      "result": 1000,
+      "source_sha256": "7ca03dddeaf9e4761305c1508240dce1c4b6847088dcdd0516bf16baf9bc3263"
+    },
+    {
+      "name": "traverse-objects",
+      "result": [
+        26,
+        533
+      ],
+      "source_sha256": "122f67847294decd76f5984d594e5aad6d30f4eec721667d694a6071ad1fdf80"
+    }
+  ],
+  "seven_sample_warm_comparison": [
+    {
+      "name": "loop-sum",
+      "result": 499500,
+      "python_ms": 20.27764575,
+      "nim_ms": 1.9798221875,
+      "python_nim_ratio": 10.24215501676208,
+      "nim_range_ms": [
+        1.97238446875,
+        2.017609671875
+      ],
+      "python_range_ms": [
+        19.50773875,
+        20.4757695
+      ]
+    },
+    {
+      "name": "function-calls",
+      "result": 1000,
+      "python_ms": 30.91141325,
+      "nim_ms": 3.3151196875,
+      "python_nim_ratio": 9.32437322445843,
+      "nim_range_ms": [
+        3.30095759375,
+        3.6064623125
+      ],
+      "python_range_ms": [
+        29.993289,
+        33.63672425
+      ]
+    },
+    {
+      "name": "traverse-objects",
+      "result": [
+        26,
+        533
+      ],
+      "python_ms": 1.80398325,
+      "nim_ms": 0.1198463046875,
+      "python_nim_ratio": 15.05247287101507,
+      "nim_range_ms": [
+        0.118391556640625,
+        0.12276803515625
+      ],
+      "python_range_ms": [
+        1.691277328125,
+        1.940649421875
+      ]
+    }
+  ],
+  "startup_excluded": true,
+  "native_build_checks_enabled": true,
+  "nim_benchmark_binary_sha256": "9d68dccdb638c552a3bf106c776ce5bf1bf28c66ee6e363874b4e3be48ba2ad5",
+  "benchmark_build_command": [
+    "/tmp/opencode/nim-2.2.12/bin/nim",
+    "c",
+    "-d:release",
+    "--hints:off",
+    "--out:/tmp/opencode/slip-nim-benchmark",
+    "--nimcache:/tmp/opencode/slip-nim-benchmark-cache",
+    "nim/tools/benchmark.nim"
+  ],
+  "report_sha256": {
+    "nim/verification.json": "6a2993e881c352e3a76e036289153556f671a220acf66033f329653e9cbcb461",
+    "nim/benchmark_results.json": "c37a0da8638a40a7673db170a36d5ce9bcb1d15b1ddb7c53afc63c7c264b5e35",
+    "nim/benchmark_python.json": "f2bd258a21e472fb8490781fcecddb42cc1c89672343a4b29b4850acc7b98fb4"
+  },
+  "contract_sha256": {
+    "nim/SPEC.md": "f6c7c2a568966da4e78357d0863dc76bc6d66604ce6808fab91707ffc9058007",
+    "nim/PLAN.md": "3bc64415cae62689ed942752d806f8a5420853b90723eed18e1b6c8a3fec36b0",
+    "nim/README.md": "9862dfbf9fb324d31e58ea3569bf03d555adc2086bf5d9deaf260477c284af0a",
+    "nim/HISTORY.md": "8a03499e6d1e74fa936a8fdd7417dd68ea4f6a4448af63547789323d46fb1e46",
+    "nim/config.nims": "946a39080ed75be4716a61676de5d8a6b096e72a05aed2cf1bc4ac0387bb45a3",
+    "nim/slip_nim.nimble": "0f83663ebede25000354df653e22751bc98079e5003ee0fc8d446ad0695aabe9"
+  },
+  "reviews": {
+    "architecture": "ses_e84654668ffeMiaJ8JA9oK6LDZ: findings source-closed",
+    "behavior": "ses_e8465464dffeEqf6MidkclZs70: findings source-closed",
+    "boundary": "Source review only; executable verification by parent"
+  }
+}

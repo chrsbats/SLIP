@@ -32,9 +32,9 @@ from slip.slip_syntax import parse
     ('Base: scope #{inherited: 1}; child: create Base [local: 2]; '
      "#[keys child, values child, items child, has child 'inherited']",
      [['local'], [2], [['local', 2]], True]),
-    ('operation: |abs; apply: fn {f, value} [f value]; apply operation -2', 2),
-    ('operation: |abs; map operation #[-3, 4]', [3, 4]),
-    ('operation: |abs; call operation #[-5]', 5),
+    ('apply: fn {f, value} [f value]; apply abs -2', 2),
+    ('map abs #[-3, 4]', [3, 4]),
+    ('call abs #[-5]', 5),
     ("f: fn {} [core-add (return 7) (emit 'unexpected' 1); 99]; f", 7),
     ("choose: fn {x: `int`, rest... |where true} ['rest']; "
      "choose: fn {x: `int`} ['exact']; choose 1", 'exact'),
@@ -130,7 +130,8 @@ def test_equal_native_callables_keep_identity_specific_argument_readers():
     ('target: core-function `core-add`; '
      'for {target} 0 1 [target]; target', 0),
     ('op: |core-add; probe: fn {vars} ['
-     'foreach vars #[7] [none]; return op]; probe {op}', 7),
+     'foreach vars #[7] [none]; frame: current-scope; return frame.op]; '
+     'probe {op}', 7),
     ('target: core-function `core-add`; each: |foreach; probe: fn {} ['
      '{target} each #[core-function `core-sub`] [none]; '
      'target 10 3]; probe', 7),
@@ -167,7 +168,8 @@ def test_shadowed_pipe_argument_retains_native_callable_identity():
             op: |core-add
             probe: fn {vars} [
                 foreach vars #[core-function `core-sub`] [none]
-                return op
+                frame: current-scope
+                return frame.op
             ]
             probe {op}
         ''')

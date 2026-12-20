@@ -77,7 +77,7 @@ def test_raw_storage_lazy_views_assignment_and_existing_handles():
             obj: host-object 'item'
             again: host-object obj
             obj.next: #{}
-            #[type-of raw = `dict`, type-of obj = `scope`, obj.hp,
+            #[type-of raw = `scope`, type-of obj = `scope`, obj.hp,
               type-of obj.location = `dict`, keys obj.next, again.id]
         ''')
         assert result.status == 'ok', result.error_message

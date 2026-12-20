@@ -26,7 +26,7 @@ def assert_unbound(value):
     assert not callable(value) and not isinstance(value, Scope)
     if isinstance(value, Code):
         assert value.stacks is None
-    if isinstance(value, list):
+    if isinstance(value, (list, Code)):
         for item in value:
             assert_unbound(item)
     elif is_dataclass(value):
@@ -84,7 +84,7 @@ def test_cached_code_binds_in_each_receiving_runner(
     tmp_path, monkeypatch,
 ):
     path = tmp_path / "capture.slip"
-    path.write_text("read: fn {x} [host-number + x]\n")
+    path.write_text("read: fn {x} [(host-number) + x]\n")
     calls = count_parses(monkeypatch)
     with ScriptRunner() as first, ScriptRunner() as second:
         first.source_dir = second.source_dir = str(tmp_path)
@@ -99,6 +99,159 @@ def test_cached_code_binds_in_each_receiving_runner(
         assert (one.value, two.value) == (13, 23)
         assert calls.count(path.read_text()) == 1
         assert_unbound(read_file(path, {}))
+
+
+def test_handle_file_preloads_runner_scope_and_preserves_file_errors(tmp_path):
+    path = tmp_path / "preload.slip"
+    path.write_text("read: fn {} [host-number]\n")
+    with ScriptRunner(background_io=False) as runner:
+        runner.root_scope["host-number"] = lambda: 17
+        assert runner.handle_file(path).status == "ok"
+        assert runner.handle_script("read").value == 17
+        missing = runner.handle_file(tmp_path / "missing.slip")
+        assert missing.status == "err"
+        assert "FileNotFoundError" in missing.error_message
+        path.write_text("[unterminated")
+        broken = runner.handle_file(path)
+        assert broken.status == "err"
+
+
+def test_handle_file_reuses_disk_code_and_binds_each_fresh_process(tmp_path):
+    path = tmp_path / "preload.slip"
+    path.write_text("read: fn {} [host-number]\n")
+    worker = '''
+import sys
+from slip import ScriptRunner, slip_cache
+with ScriptRunner(background_io=False) as runner:
+    runner.root_scope["host-number"] = lambda: int(sys.argv[2])
+    if sys.argv[3] == "cached":
+        def forbidden(*args):
+            raise AssertionError("persistent preload reparsed source")
+        slip_cache.slip_syntax.parse = forbidden
+    loaded = runner.handle_file(sys.argv[1])
+    assert loaded.status == "ok", loaded.error_message
+    result = runner.handle_script("read")
+    assert result.status == "ok", result.error_message
+    assert result.value == int(sys.argv[2]), result.value
+'''
+    for value, mode in [(11, "cold"), (29, "cached")]:
+        result = subprocess.run(
+            [sys.executable, "-c", worker, str(path), str(value), mode],
+            capture_output=True, text=True, timeout=30,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_fresh_process_constructs_runner_from_cached_stdlib_without_parser(
+    tmp_path,
+):
+    path = tmp_path / "public.slip"
+    path.write_text("read: fn {} [host-number] |public\n")
+    worker = '''
+import sys
+from slip import ScriptRunner, slip_embedding, slip_syntax
+if sys.argv[3] == "cached":
+    def forbidden(*args):
+        raise AssertionError(
+            "cached runner construction or command reparsed source"
+        )
+    slip_embedding.parse = slip_syntax.parse = slip_syntax.parser = forbidden
+with ScriptRunner(background_io=False) as runner:
+    runner.root_scope["host-number"] = lambda: int(sys.argv[2])
+    assert runner.library.source_path == "<stdlib>"
+    module = runner.import_public_module("file://" + sys.argv[1])
+    result = module.run_json_command(
+        {"function": "read", "arguments": {}}, host_arguments={},
+    )
+    assert result.status == "ok", result.error_message
+    assert result.value == int(sys.argv[2]), result.value
+'''
+    for value, mode in [(11, "cold"), (29, "cached")]:
+        result = subprocess.run(
+            [sys.executable, "-c", worker, str(path), str(value), mode],
+            capture_output=True, text=True, timeout=30,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_runners_receive_isolated_unbound_standard_library_code(monkeypatch):
+    with ScriptRunner(background_io=False) as first:
+        expected = syntax.format_source(first.library)
+        assert_unbound(first.library)
+        first.library.clear()
+    slip_cache.compiled.cache_clear()
+
+    def forbidden(*args):
+        raise AssertionError("standard-library cache hit reparsed source")
+
+    monkeypatch.setattr(syntax, "parse", forbidden)
+    monkeypatch.setattr("slip.slip_embedding.parse", forbidden)
+    with ScriptRunner(background_io=False) as second:
+        assert_unbound(second.library)
+        assert syntax.format_source(second.library) == expected
+        assert second.library.source_path == "<stdlib>"
+
+
+def test_handle_file_uses_file_directory_and_retains_error_source(tmp_path):
+    directory = tmp_path / "nested"
+    directory.mkdir()
+    (directory / "data.json").write_text('{"value": 23}')
+    path = directory / "load.slip"
+    path.write_text('(get `file://data.json`).value\n')
+    with ScriptRunner(background_io=False) as runner:
+        runner.source_dir = str(tmp_path)
+        loaded = runner.handle_file(path)
+        assert loaded.status == "ok", loaded.error_message
+        assert loaded.value == 23
+        path.write_text("missing-value\n")
+        failed = runner.handle_file(path)
+        assert failed.status == "err"
+        assert str(path) in failed.error_message
+
+
+def test_handle_file_keeps_name_but_follows_host_directory_change(tmp_path):
+    original = tmp_path / "start.slip"
+    original.write_text("1")
+    nested = tmp_path / "nested"
+    nested.mkdir()
+    redirect = nested / "live.slip"
+    redirect.write_text("capture")
+
+    class Metadata(dict):
+        def __getitem__(self, key):
+            if key == "imports":
+                original.unlink()
+                original.symlink_to(redirect)
+            return super().__getitem__(key)
+
+    def capture(*, scope):
+        return scope.meta["source_path"], scope.meta["source_dir"]
+
+    with ScriptRunner(background_io=False) as runner:
+        assert runner.handle_file(original).value == 1
+        root = runner.root_scope
+        root["capture"] = capture
+        root.meta = Metadata(root.meta, imports=())
+        result = runner.handle_file(original)
+        assert result.status == "ok", result.error_message
+        assert result.value == (str(original), str(nested))
+
+
+def test_library_can_redirect_file_before_code_is_loaded(tmp_path):
+    original = tmp_path / "start.slip"
+    original.write_text("1")
+    redirect = tmp_path / "redirect.slip"
+    redirect.write_text("missing-word")
+
+    def initialize():
+        original.unlink()
+        original.symlink_to(redirect)
+
+    with ScriptRunner(background_io=False) as runner:
+        runner.library = Code([[initialize]])
+        result = runner.handle_file(original)
+        assert result.status == "err"
+        assert str(redirect) in result.error_message
 
 
 def test_concurrent_file_reads_share_cold_compilation(

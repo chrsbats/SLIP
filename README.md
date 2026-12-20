@@ -147,6 +147,15 @@ SLIP's simplicity is the result of a deep architectural choice: it revisits thre
 
 To read the full argument for this design, see **[Appendix C - Design Philosophy](<docs/Appendix C - Design Philosophy.md>)**.
 
+To follow a call through the [Python interpreter](slip/slip_core.py), start
+with the runnable example at the top. `execute` walks a block, `evaluate`
+handles one expression, and `operands` shows how `add 5 1` and `5 + 1` give
+the same function its two arguments.
+
+See [Parsing with Koine](grammar/koine-docs.md) for grammar examples.
+[Design proposals](docs/proposals/) describe ideas for tables and compiler
+optimizations, separate from the current language guides.
+
 ---
 
 ### Project Status & Roadmap

@@ -2,7 +2,7 @@
 
 import pytest
 
-from slip.slip_core import Scope, execute, invoke
+from slip.slip_core import Scope, execute, invoke, scope_parent
 from slip.slip_library import SOURCE, get_sig, library_scope, sig
 from slip.slip_syntax import parse
 
@@ -17,9 +17,9 @@ def test_configuration_separates_language_and_object_lookups():
     player = scope["p"]
     assert player["hp"] == 120
     assert player["roll"] == 7
-    assert player.parent is scope["Player"]
+    assert scope_parent(player, scope) is scope["Player"]
     assert scope["Character"]["hp"] == 100
-    assert set(player) == {"hp", "roll"}
+    assert set(player) == {"meta", "hp", "roll"}
     assert "random-int" not in player and "+" not in player
     assert scope.effects == [{"topics": ["stdout"], "message": 120}]
 

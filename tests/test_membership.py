@@ -32,7 +32,9 @@ def test_membership_checks_presence_without_reading_values(
     result = runner.handle_script(template.format(key=key))
     assert result.status == 'ok', result.error_message
     assert result.value is expected
-    assert checked == [key]
+    # Native mappings probe only metadata keys before native field membership.
+    assert checked == (['meta', '__slip__', key]
+                       if container_type is UserDict else [key])
 
 
 @pytest.mark.parametrize('child_source', [

@@ -1,0 +1,331 @@
+i: 5 5 core calls 5 isinstance 3 callable 1
+calls {'evaluate': 2, '__call__': 1, 'store': 1, 'bind_name': 1}
+checks {'evaluate': 1, 'store': 2}
+builtins {'pop': 2, 'callable': 1, 'isinstance': 3}
+evaluate 1
+  SetName.__call__ 1
+    evaluate 1
+    store 1
+      Scope.bind_name 1
+
+add 5 1 6 core calls 4 isinstance 5 callable 1
+add arguments [(5, 1)]
+calls {'evaluate': 1, 'operands': 1, 'add': 1, 'is_list': 1}
+checks {'operands': 4, 'is_list': 1}
+builtins {'pop': 3, 'callable': 1, 'isinstance': 5, 'append': 2}
+evaluate 1
+  operands 1
+  add 1
+    is_list 1
+
+5 + 1 6 core calls 4 isinstance 5 callable 2
+add arguments [(5, 1)]
+calls {'evaluate': 1, 'operands': 1, 'add': 1, 'is_list': 1}
+checks {'evaluate': 2, 'operands': 2, 'is_list': 1}
+builtins {'pop': 3, 'callable': 2, 'isinstance': 5, 'append': 1}
+evaluate 1
+  operands 1
+  add 1
+    is_list 1
+
+i + 1 6 core calls 7 isinstance 5 callable 1
+add arguments [(5, 1)]
+calls {'evaluate': 1, 'read_name': 1, 'lookup': 1, 'dereference': 1, 'operands': 1, 'add': 1, 'is_list': 1}
+checks {'dereference': 1, 'evaluate': 1, 'operands': 2, 'is_list': 1}
+builtins {'pop': 3, 'isinstance': 5, 'callable': 1, 'append': 1}
+evaluate 1
+  read_name 1
+    Scope.lookup 1
+    dereference 1
+  operands 1
+  add 1
+    is_list 1
+
+i: i + 1 6 core calls 11 isinstance 7 callable 1
+add arguments [(5, 1)]
+calls {'evaluate': 2, '__call__': 1, 'read_name': 1, 'lookup': 1, 'dereference': 1, 'operands': 1, 'add': 1, 'is_list': 1, 'store': 1, 'bind_name': 1}
+checks {'dereference': 1, 'evaluate': 1, 'operands': 2, 'is_list': 1, 'store': 2}
+builtins {'pop': 4, 'isinstance': 7, 'callable': 1, 'append': 1}
+evaluate 1
+  SetName.__call__ 1
+    evaluate 1
+      read_name 1
+        Scope.lookup 1
+        dereference 1
+      operands 1
+      add 1
+        is_list 1
+    store 1
+      Scope.bind_name 1
+
+entry.name: target.name Jo core calls 17 isinstance 9 callable 1
+calls {'execute': 1, 'stacks': 1, 'evaluate': 2, '__call__': 1, '<lambda>': 2, 'lookup': 2, 'walk': 2, 'is_list': 2, 'member_value': 1, 'dereference': 1, 'store': 1, 'metadata_changed': 1}
+checks {'walk': 2, 'is_list': 2, '__call__': 1, 'dereference': 1, 'store': 3}
+builtins {'pop': 2, 'isinstance': 9, 'len': 2, 'callable': 1}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    Write.__call__ 1
+      named_access.<locals>.<lambda> 1
+        Scope.lookup 1
+        walk 1
+          is_list 1
+      evaluate 1
+        named_access.<locals>.<lambda> 1
+          Scope.lookup 1
+          walk 1
+            is_list 1
+            member_value 1
+            dereference 1
+      store 1
+        metadata_changed 1
+
+entry.name: target.ref.name Pat core calls 23 isinstance 14 callable 1
+calls {'execute': 1, 'stacks': 1, 'evaluate': 2, '__call__': 1, '<lambda>': 2, 'lookup': 3, 'walk': 2, 'is_list': 3, 'member_value': 2, 'dereference': 2, '__getitem__': 1, 'scope_key': 1, 'store': 1, 'metadata_changed': 1}
+checks {'walk': 3, 'is_list': 3, '__call__': 1, 'dereference': 3, 'scope_key': 1, 'store': 3}
+builtins {'pop': 2, 'isinstance': 14, 'len': 3, 'callable': 1}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    Write.__call__ 1
+      named_access.<locals>.<lambda> 1
+        Scope.lookup 1
+        walk 1
+          is_list 1
+      evaluate 1
+        named_access.<locals>.<lambda> 1
+          Scope.lookup 1
+          walk 1
+            is_list 2
+            member_value 2
+            dereference 2
+              Scope.__getitem__ 1
+                scope_key 1
+                Scope.lookup 1
+      store 1
+        metadata_changed 1
+
+increment 5 6 core calls 21 isinstance 10 callable 2
+add arguments [(5, 1)]
+calls {'execute': 2, 'stacks': 2, 'evaluate': 2, 'scope_arguments': 1, 'operands': 2, '__call__': 1, 'match': 1, 'accepts': 1, 'frame': 1, '__init__': 1, '_inherit': 1, 'run': 1, 'read_name': 1, 'lookup': 1, 'dereference': 1, 'add': 1, 'is_list': 1}
+checks {'evaluate': 3, 'operands': 4, '__init__': 1, 'dereference': 1, 'is_list': 1}
+builtins {'pop': 6, 'callable': 2, 'isinstance': 10, 'append': 3, 'len': 4, 'id': 1, 'get': 2}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    scope_arguments 1
+      operands 1
+    Generic.__call__ 1
+      Sig.match 1
+        Sig.accepts 1
+      Sig.frame 1
+        Scope.__init__ 1
+          Scope._inherit 1
+      Lambda.run 1
+        execute 1
+          Code.stacks 1
+          evaluate 1
+            read_name 1
+              Scope.lookup 1
+              dereference 1
+            operands 1
+            add 1
+              is_list 1
+
+loop-sum 499500 core calls 37045 isinstance 20020 callable 3005
+calls {'invoke': 1, 'call_context': 1, 'scope_arguments': 2, 'operands': 3003, '__call__': 2003, 'match': 1, 'accepts': 1, 'frame': 1, '__init__': 1, '_inherit': 1, 'run': 1, 'execute': 2002, 'stacks': 2004, 'evaluate': 5007, 'store': 2002, 'bind_name': 2002, 'literal': 2, 'while_loop': 1, 'read_name': 5003, 'lookup': 5003, 'dereference': 5003, 'add': 2000, 'is_list': 2000}
+checks {'invoke': 1, '__init__': 1, 'evaluate': 3005, 'store': 4004, 'operands': 6006, 'dereference': 5003, 'is_list': 2000}
+builtins {'isinstance': 20020, 'getattr': 1, 'len': 4, 'append': 3004, 'id': 1, 'get': 2, 'pop': 11012, 'callable': 3005, '__new__': 2, 'lt': 1001}
+invoke 1
+  call_context 1
+  scope_arguments 1
+    operands 1
+  Generic.__call__ 1
+    Sig.match 1
+      Sig.accepts 1
+    Sig.frame 1
+      Scope.__init__ 1
+        Scope._inherit 1
+    Lambda.run 1
+      execute 1
+        Code.stacks 1
+        evaluate 4
+          SetName.__call__ 2
+            evaluate 2
+            store 2
+              Scope.bind_name 2
+          scope_arguments 1
+            operands 1
+              Code.literal 2
+          while_loop 1
+            Code.stacks 2
+            execute 2001
+              Code.stacks 2001
+              evaluate 3001
+                read_name 1001
+                  Scope.lookup 1001
+                  dereference 1001
+                operands 1001
+                  read_name 1001
+                    Scope.lookup 1001
+                    dereference 1001
+                SetName.__call__ 2000
+                  evaluate 2000
+                    read_name 2000
+                      Scope.lookup 2000
+                      dereference 2000
+                    operands 2000
+                      read_name 1000
+                        Scope.lookup 1000
+                        dereference 1000
+                    add 2000
+                      is_list 2000
+                  store 2000
+                    Scope.bind_name 2000
+          read_name 1
+            Scope.lookup 1
+            dereference 1
+
+function-calls 1000 core calls 49045 isinstance 25020 callable 4005
+calls {'invoke': 1, 'call_context': 1, 'scope_arguments': 1002, 'operands': 4003, '__call__': 3003, 'match': 1001, 'accepts': 1001, 'frame': 1001, '__init__': 1001, '_inherit': 1001, 'run': 1001, 'execute': 3002, 'stacks': 3004, 'evaluate': 6007, 'store': 2002, 'bind_name': 2002, 'literal': 2, 'while_loop': 1, 'read_name': 5003, 'lookup': 5003, 'dereference': 5003, 'add': 2000, 'is_list': 2000}
+checks {'invoke': 1, '__init__': 1001, 'evaluate': 5005, 'store': 4004, 'operands': 8006, 'dereference': 5003, 'is_list': 2000}
+builtins {'isinstance': 25020, 'getattr': 1, 'len': 4004, 'append': 5004, 'id': 1001, 'get': 2002, 'pop': 14012, 'callable': 4005, '__new__': 2, 'lt': 1001}
+invoke 1
+  call_context 1
+  scope_arguments 1
+    operands 1
+  Generic.__call__ 1
+    Sig.match 1
+      Sig.accepts 1
+    Sig.frame 1
+      Scope.__init__ 1
+        Scope._inherit 1
+    Lambda.run 1
+      execute 1
+        Code.stacks 1
+        evaluate 4
+          SetName.__call__ 2
+            evaluate 2
+            store 2
+              Scope.bind_name 2
+          scope_arguments 1
+            operands 1
+              Code.literal 2
+          while_loop 1
+            Code.stacks 2
+            execute 2001
+              Code.stacks 2001
+              evaluate 3001
+                read_name 1001
+                  Scope.lookup 1001
+                  dereference 1001
+                operands 1001
+                  read_name 1001
+                    Scope.lookup 1001
+                    dereference 1001
+                SetName.__call__ 2000
+                  evaluate 2000
+                    scope_arguments 1000
+                      operands 1000
+                        read_name 1000
+                          Scope.lookup 1000
+                          dereference 1000
+                    Generic.__call__ 1000
+                      Sig.match 1000
+                        Sig.accepts 1000
+                      Sig.frame 1000
+                        Scope.__init__ 1000
+                          Scope._inherit 1000
+                      Lambda.run 1000
+                        execute 1000
+                          Code.stacks 1000
+                          evaluate 1000
+                            read_name 1000
+                              Scope.lookup 1000
+                              dereference 1000
+                            operands 1000
+                            add 1000
+                              is_list 1000
+                    read_name 1000
+                      Scope.lookup 1000
+                      dereference 1000
+                    operands 1000
+                    add 1000
+                      is_list 1000
+                  store 2000
+                    Scope.bind_name 2000
+          read_name 1
+            Scope.lookup 1
+            dereference 1
+
+traverse-objects [26, 533] core calls 1607 isinstance 885 callable 137
+calls {'invoke': 1, 'call_context': 1, 'scope_arguments': 2, 'operands': 54, '__call__': 55, 'match': 1, 'accepts': 1, 'frame': 1, '__init__': 1, '_inherit': 1, 'run': 1, 'execute': 107, 'stacks': 109, 'evaluate': 192, 'store': 54, 'bind_name': 94, 'read_name': 55, 'lookup': 121, 'dereference': 121, 'literal': 67, 'bind': 1, 'lazy_arguments': 40, 'conditional': 40, 'read': 66, '<lambda>': 66, 'walk': 66, 'is_list': 144, 'member_value': 92, 'add': 52, 'make_list': 1}
+checks {'invoke': 1, '__init__': 1, 'evaluate': 136, 'store': 108, 'operands': 110, 'dereference': 121, 'read': 66, 'conditional': 106, 'walk': 92, 'is_list': 144}
+builtins {'isinstance': 885, 'getattr': 1, 'len': 296, 'append': 96, 'id': 1, 'get': 2, 'pop': 420, 'callable': 137, '__new__': 67}
+invoke 1
+  call_context 1
+  scope_arguments 1
+    operands 1
+  Generic.__call__ 1
+    Sig.match 1
+      Sig.accepts 1
+    Sig.frame 1
+      Scope.__init__ 1
+        Scope._inherit 1
+    Lambda.run 1
+      execute 1
+        Code.stacks 1
+        evaluate 4
+          SetName.__call__ 2
+            evaluate 2
+            store 2
+              Scope.bind_name 2
+          scope_arguments 1
+            operands 1
+              read_name 1
+                Scope.lookup 1
+                dereference 1
+              Code.literal 1
+          foreach 1
+            bind 1
+              Code.stacks 1
+            Scope.bind_name 40
+            execute 40
+              Code.stacks 40
+              evaluate 40
+                lazy_arguments 40
+                conditional 40
+                  read 66
+                    Code.literal 66
+                  execute 66
+                    Code.stacks 66
+                    evaluate 92
+                      named_access.<locals>.<lambda> 40
+                        Scope.lookup 40
+                        walk 40
+                          is_list 40
+                          member_value 40
+                          dereference 40
+                      SetName.__call__ 52
+                        evaluate 52
+                          read_name 52
+                            Scope.lookup 52
+                            dereference 52
+                          operands 52
+                            named_access.<locals>.<lambda> 26
+                              Scope.lookup 26
+                              walk 26
+                                is_list 52
+                                member_value 52
+                                dereference 26
+                          add 52
+                            is_list 52
+                        store 52
+                          Scope.bind_name 52
+          make_list 1
+            Code.stacks 1
+            evaluate 2
+              read_name 2
+                Scope.lookup 2
+                dereference 2
+

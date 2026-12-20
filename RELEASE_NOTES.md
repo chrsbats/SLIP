@@ -1,10 +1,19 @@
 # Unreleased fixes
 
+- Fresh `ScriptRunner` construction loads bundled `root.slip` through the existing
+  persistent unbound-Code cache. Cache hits avoid stdlib parsing while retaining
+  isolated editable syntax, per-runner execution/captures and `<stdlib>` diagnostics.
 - `add`, `core-add`, and `+` share the same addition primitive, including appending
   a non-list element to a list without mutating the input containers.
-- Live host-backed lists now compare by contents and concatenate with literal or
-  live lists in either operand order. Saved views retain replacement-following and
-  write-through behavior; concatenation makes an ordinary shallow list.
+- Native host-backed lists compare by contents and concatenate with literal or
+  persistent lists in either operand order; concatenation makes a shallow list.
+- Host gateways and `as-slip` retain native dict/list/RD/RL values. Saved child
+  references keep their original objects after parent replacement; existing
+  persistent objects link by UID rather than becoming wrapper values or copies.
+- Scope typing, prototype lookup, dispatch, schemas and commands recognize mapping
+  metadata directly, including nested persistent Scopes. `scope`/`create` produce
+  native metadata-bearing mappings. Scope graph conversion and host container
+  proxies are removed; existing stored `__slip__` markers remain supported.
 - Restore bare callable pipeline inputs: `time |format` passes the function,
   while `(time) |format` passes its result. Both
   `take-method |command |public` and `command take-method |public` work.

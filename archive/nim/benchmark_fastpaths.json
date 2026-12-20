@@ -1,0 +1,844 @@
+{
+  "scope": "first eight common-path optimizations, cumulative groups",
+  "comparison": "same native Nim runtime before versus after; not a new Python comparison",
+  "stages": [
+    {
+      "stage": "baseline",
+      "source_snapshot": "/tmp/opencode/slip-nim-fastpaths-20261027/baseline",
+      "source_sha256": {
+        "benchmarks/python_overhead.slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "grammar/slip_grammar.yaml": "3fffd22db3c7db12e7b7d522f17c822cf371278deb091f7e8230afd2b7d6e7ff",
+        "grammar/slip_path.yaml": "2e6eb64e0a65436b2f32c5cbe525036a6701047923a4c3809a476a096aae4dba",
+        "grammar/slip_sig.yaml": "7432a523c8709930e088aa2556c29a67ed614b2828142afd062234893cda7d6c",
+        "nim/config.nims": "946a39080ed75be4716a61676de5d8a6b096e72a05aed2cf1bc4ac0387bb45a3",
+        "nim/src/slip.nim": "fda9d28335d5e89cf70c41712210e40d13f6518e1654bb82677edb44acc32e88",
+        "nim/src/slip_nim/ast.nim": "c49896011671d6ab468255180fabc9c8a8339c785d741b72d939cd2cf1e7dcf9",
+        "nim/src/slip_nim/core.nim": "88ce2e4ae23f41b58eab5e2fae4ed29a6f23ea2ee096fd0d29bd7771101b6bd7",
+        "nim/src/slip_nim/eval.nim": "d8447d935ba8ebf9dea37842729af7567f0a0260c609aa129d0a68369dcccbd9",
+        "nim/src/slip_nim/library.nim": "6b8940d3e733df16029a42f0ee95e8b0622d88a44f7a2dc25575325b7e0f04fc",
+        "nim/src/slip_nim/parser.nim": "01cb13171b398c073e9204405ac16fe61b8f049139d7d3cdbad7ea056950a5f6",
+        "nim/src/slip_nim/value.nim": "d0587ce3daebc640a94473bbe8b01b77fd3e641f4e37ff121a920d3c84bcd651",
+        "nim/src/slip_nim.nim": "ae038fe1627bdd3c446d23e7b96c65dabbdedd963bed63d14f8b9f28fd729fc8",
+        "nim/tests/config.nims": "9019ed099f07fab332df8bdbba125e6c9b7a568af95f0ebd4d544425800a96ed",
+        "nim/tests/fixtures/parser_cases.json": "c77c9814849fdc4cf1a90533d5962795e02b97f18dd718be2fe87862d8400d50",
+        "nim/tests/fixtures/root_ast.json": "3e93c8f3f9473f8a60aea64143e7251072b94fc9619608a7bb89ec83d5970a6f",
+        "nim/tests/fixtures/workloads.json": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea",
+        "nim/tests/test_control_flow.nim": "e03f1881c607e03250fe7e645b579cf853b93cec9cd45f2ef241c08fecda0750",
+        "nim/tests/test_execution_slice.nim": "284b42070604d78025ca9b2b6e34069143ec700159be05ef3d53b714f909ca9f",
+        "nim/tests/test_functions.nim": "69b7f43aaebf9af623503286d7bd31c01e93cbc5ca6a77824ff50d9190b86eac",
+        "nim/tests/test_outcomes.nim": "c17ee84ced716d37e5353e390aa4340da2a017a67ec2887262dacb84678090c5",
+        "nim/tests/test_parser_gate.nim": "b1c52133f402f0b83082da95c8e55d0c07c77b0af9e5bc9dda43b524d3c81f32",
+        "nim/tests/test_paths.nim": "7329b2bfaf7b11591a0744ee7bba6b59f7fafd66fad0e71ab39319065143624c",
+        "nim/tests/test_prepared_core.nim": "835ce657c656d8e7bd8fe5970bbf6f6af65deedc0f1302e10c8abe2c89be2bf4",
+        "nim/tests/test_root_library.nim": "419c815a9fcdaac2feb59d7601b8a7d9595983171a1647a42d89f2126801ffd8",
+        "nim/tests/test_workloads.nim": "e07764a550d75184e86614d79b810cf036918ac8ab85f422ace5e1ab88cb49ae",
+        "nim/tools/benchmark.nim": "5f07d092f5445e1f942227a191e4cb7783635755ce724c9f16e50305fdb89b29",
+        "slip/root.slip": "425886c21f000e72617e5e3a945271e65e171fb2fcd848e67293250e92dea5d2"
+      },
+      "compiler_sha256": "61f4f1b647676484567e2a6107787e482a48ca095f265dcae9805ef399f1f45a",
+      "koine_library_sha256": "024b51d208a6f158249ac93db8f308629ca493970264416f84ccb4c4fb0c4117",
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-d:release",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-fastpaths-20261027/baseline/benchmark",
+        "--nimcache:/tmp/opencode/slip-nim-fastpaths-20261027/baseline/cache",
+        "/tmp/opencode/slip-nim-fastpaths-20261027/baseline/nim/tools/benchmark.nim"
+      ],
+      "environment": {
+        "KOINE_NIM_PATH": "/mnt/x/mabandits/code/koine/nim"
+      },
+      "compiler_output": "/tmp/opencode/slip-nim-fastpaths-20261027/baseline/nim/tools/benchmark.nim(1, 11) Warning: use command `nimble install checksums` and import `checksums/sha1` instead; sha1 is deprecated [Deprecated]\n",
+      "output": "loop-sum: 2.747284890625 ms\nfunction-calls: 4.251572875 ms\ntraverse-objects: 0.1469584970703125 ms\n",
+      "binary_sha256": "17b9ed99e0bd8421bc3dfe191747490340c0edd702c68f6a7905178290e58612",
+      "benchmark": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 60765973,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+          "nim/src/slip.nim": "B80C22CAD43C9CFC917BCFB8EBD336D634060395",
+          "nim/src/slip_nim/value.nim": "492B44F402DC3EF91A88C6D72D6F216401259181",
+          "nim/src/slip_nim/eval.nim": "68CB235E06F833A3F88101B57D1D193706201123",
+          "nim/src/slip_nim/ast.nim": "AAAA713DF14E8C00F608B5B61492F84073BF222A",
+          "nim/src/slip_nim/core.nim": "D93746ECBD978E15751D1FEB60926C77FD3511EA",
+          "nim/src/slip_nim/parser.nim": "1EC211A57C90B4D6EA4C4742FE94FD8E2059336F",
+          "nim/src/slip_nim/library.nim": "617A8625F8C4056892A1631889542E377CF4495E",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2743015.640625,
+              2641849.4375,
+              2670443.84375,
+              2834944.3125,
+              2805401.0,
+              2747284.890625,
+              2826702.015625
+            ],
+            "median_ns": 2747284.890625,
+            "min_ns": 2641849.4375,
+            "max_ns": 2834944.3125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 32,
+            "samples_ns_per_call": [
+              4251572.875,
+              4066886.96875,
+              4273189.9375,
+              4168219.34375,
+              4219294.3125,
+              4264951.375,
+              4346751.71875
+            ],
+            "median_ns": 4251572.875,
+            "min_ns": 4066886.96875,
+            "max_ns": 4346751.71875,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              145015.0244140625,
+              149466.4853515625,
+              150117.18359375,
+              149778.3779296875,
+              146958.4970703125,
+              146838.4970703125,
+              146702.7548828125
+            ],
+            "median_ns": 146958.4970703125,
+            "min_ns": 145015.0244140625,
+            "max_ns": 150117.18359375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    },
+    {
+      "stage": "group-a",
+      "source_snapshot": "/tmp/opencode/slip-nim-fastpaths-20261027/group-a",
+      "source_sha256": {
+        "benchmarks/python_overhead.slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "grammar/slip_grammar.yaml": "3fffd22db3c7db12e7b7d522f17c822cf371278deb091f7e8230afd2b7d6e7ff",
+        "grammar/slip_path.yaml": "2e6eb64e0a65436b2f32c5cbe525036a6701047923a4c3809a476a096aae4dba",
+        "grammar/slip_sig.yaml": "7432a523c8709930e088aa2556c29a67ed614b2828142afd062234893cda7d6c",
+        "nim/config.nims": "946a39080ed75be4716a61676de5d8a6b096e72a05aed2cf1bc4ac0387bb45a3",
+        "nim/src/slip.nim": "fda9d28335d5e89cf70c41712210e40d13f6518e1654bb82677edb44acc32e88",
+        "nim/src/slip_nim/ast.nim": "c49896011671d6ab468255180fabc9c8a8339c785d741b72d939cd2cf1e7dcf9",
+        "nim/src/slip_nim/core.nim": "9f9a21849331cce5a9dd06099f5f8261a1ca5b39b2c65d7fede5a6758ef4d6cc",
+        "nim/src/slip_nim/eval.nim": "d8447d935ba8ebf9dea37842729af7567f0a0260c609aa129d0a68369dcccbd9",
+        "nim/src/slip_nim/library.nim": "6b8940d3e733df16029a42f0ee95e8b0622d88a44f7a2dc25575325b7e0f04fc",
+        "nim/src/slip_nim/parser.nim": "01cb13171b398c073e9204405ac16fe61b8f049139d7d3cdbad7ea056950a5f6",
+        "nim/src/slip_nim/value.nim": "d0587ce3daebc640a94473bbe8b01b77fd3e641f4e37ff121a920d3c84bcd651",
+        "nim/src/slip_nim.nim": "ae038fe1627bdd3c446d23e7b96c65dabbdedd963bed63d14f8b9f28fd729fc8",
+        "nim/tests/config.nims": "9019ed099f07fab332df8bdbba125e6c9b7a568af95f0ebd4d544425800a96ed",
+        "nim/tests/fixtures/parser_cases.json": "c77c9814849fdc4cf1a90533d5962795e02b97f18dd718be2fe87862d8400d50",
+        "nim/tests/fixtures/root_ast.json": "3e93c8f3f9473f8a60aea64143e7251072b94fc9619608a7bb89ec83d5970a6f",
+        "nim/tests/fixtures/workloads.json": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea",
+        "nim/tests/test_control_flow.nim": "e03f1881c607e03250fe7e645b579cf853b93cec9cd45f2ef241c08fecda0750",
+        "nim/tests/test_execution_slice.nim": "284b42070604d78025ca9b2b6e34069143ec700159be05ef3d53b714f909ca9f",
+        "nim/tests/test_fastpaths.nim": "1d42861b6592fa3dd49dcc3ccefe8ae1cded1afe1c08c77cf55267e005285d7c",
+        "nim/tests/test_functions.nim": "69b7f43aaebf9af623503286d7bd31c01e93cbc5ca6a77824ff50d9190b86eac",
+        "nim/tests/test_outcomes.nim": "c17ee84ced716d37e5353e390aa4340da2a017a67ec2887262dacb84678090c5",
+        "nim/tests/test_parser_gate.nim": "b1c52133f402f0b83082da95c8e55d0c07c77b0af9e5bc9dda43b524d3c81f32",
+        "nim/tests/test_paths.nim": "7329b2bfaf7b11591a0744ee7bba6b59f7fafd66fad0e71ab39319065143624c",
+        "nim/tests/test_prepared_core.nim": "835ce657c656d8e7bd8fe5970bbf6f6af65deedc0f1302e10c8abe2c89be2bf4",
+        "nim/tests/test_root_library.nim": "419c815a9fcdaac2feb59d7601b8a7d9595983171a1647a42d89f2126801ffd8",
+        "nim/tests/test_workloads.nim": "e07764a550d75184e86614d79b810cf036918ac8ab85f422ace5e1ab88cb49ae",
+        "nim/tools/benchmark.nim": "5f07d092f5445e1f942227a191e4cb7783635755ce724c9f16e50305fdb89b29",
+        "slip/root.slip": "425886c21f000e72617e5e3a945271e65e171fb2fcd848e67293250e92dea5d2"
+      },
+      "compiler_sha256": "61f4f1b647676484567e2a6107787e482a48ca095f265dcae9805ef399f1f45a",
+      "koine_library_sha256": "024b51d208a6f158249ac93db8f308629ca493970264416f84ccb4c4fb0c4117",
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-d:release",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-fastpaths-20261027/group-a/benchmark",
+        "--nimcache:/tmp/opencode/slip-nim-fastpaths-20261027/group-a/cache",
+        "/tmp/opencode/slip-nim-fastpaths-20261027/group-a/nim/tools/benchmark.nim"
+      ],
+      "environment": {
+        "KOINE_NIM_PATH": "/mnt/x/mabandits/code/koine/nim"
+      },
+      "compiler_output": "/tmp/opencode/slip-nim-fastpaths-20261027/group-a/nim/tools/benchmark.nim(1, 11) Warning: use command `nimble install checksums` and import `checksums/sha1` instead; sha1 is deprecated [Deprecated]\n",
+      "output": "loop-sum: 1.6058777578125 ms\nfunction-calls: 2.83332328125 ms\ntraverse-objects: 0.129751931640625 ms\n",
+      "binary_sha256": "79e2d127dfbe2d544e312300ff53d33ffc1a9a447bc324fb8b27e9af70e545c1",
+      "benchmark": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 64917944,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+          "nim/src/slip.nim": "B80C22CAD43C9CFC917BCFB8EBD336D634060395",
+          "nim/src/slip_nim/value.nim": "492B44F402DC3EF91A88C6D72D6F216401259181",
+          "nim/src/slip_nim/eval.nim": "68CB235E06F833A3F88101B57D1D193706201123",
+          "nim/src/slip_nim/ast.nim": "AAAA713DF14E8C00F608B5B61492F84073BF222A",
+          "nim/src/slip_nim/core.nim": "7294046878E216A545CD3A4E83EAB14F7D1D5990",
+          "nim/src/slip_nim/parser.nim": "1EC211A57C90B4D6EA4C4742FE94FD8E2059336F",
+          "nim/src/slip_nim/library.nim": "617A8625F8C4056892A1631889542E377CF4495E",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1553163.0390625,
+              1556669.5859375,
+              1592712.8046875,
+              1605877.7578125,
+              1635486.3984375,
+              1635412.046875,
+              1650987.109375
+            ],
+            "median_ns": 1605877.7578125,
+            "min_ns": 1553163.0390625,
+            "max_ns": 1650987.109375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2833212.796875,
+              2840078.265625,
+              2812348.703125,
+              2833323.28125,
+              2836640.765625,
+              2813028.703125,
+              2874459.984375
+            ],
+            "median_ns": 2833323.28125,
+            "min_ns": 2812348.703125,
+            "max_ns": 2874459.984375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              132174.2607421875,
+              132203.2802734375,
+              129724.6240234375,
+              129751.931640625,
+              129937.201171875,
+              129362.216796875,
+              128928.0146484375
+            ],
+            "median_ns": 129751.931640625,
+            "min_ns": 128928.0146484375,
+            "max_ns": 132203.2802734375,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    },
+    {
+      "stage": "group-b",
+      "source_snapshot": "/tmp/opencode/slip-nim-fastpaths-20261027/group-b",
+      "source_sha256": {
+        "benchmarks/python_overhead.slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "grammar/slip_grammar.yaml": "3fffd22db3c7db12e7b7d522f17c822cf371278deb091f7e8230afd2b7d6e7ff",
+        "grammar/slip_path.yaml": "2e6eb64e0a65436b2f32c5cbe525036a6701047923a4c3809a476a096aae4dba",
+        "grammar/slip_sig.yaml": "7432a523c8709930e088aa2556c29a67ed614b2828142afd062234893cda7d6c",
+        "nim/config.nims": "946a39080ed75be4716a61676de5d8a6b096e72a05aed2cf1bc4ac0387bb45a3",
+        "nim/src/slip.nim": "fda9d28335d5e89cf70c41712210e40d13f6518e1654bb82677edb44acc32e88",
+        "nim/src/slip_nim/ast.nim": "c49896011671d6ab468255180fabc9c8a8339c785d741b72d939cd2cf1e7dcf9",
+        "nim/src/slip_nim/core.nim": "9f9a21849331cce5a9dd06099f5f8261a1ca5b39b2c65d7fede5a6758ef4d6cc",
+        "nim/src/slip_nim/eval.nim": "d8447d935ba8ebf9dea37842729af7567f0a0260c609aa129d0a68369dcccbd9",
+        "nim/src/slip_nim/library.nim": "6b8940d3e733df16029a42f0ee95e8b0622d88a44f7a2dc25575325b7e0f04fc",
+        "nim/src/slip_nim/parser.nim": "01cb13171b398c073e9204405ac16fe61b8f049139d7d3cdbad7ea056950a5f6",
+        "nim/src/slip_nim/value.nim": "6e6eead533645a840f4c2b9b4ff62348d30044e88b9a1d21b3d4f213f6596e55",
+        "nim/src/slip_nim.nim": "ae038fe1627bdd3c446d23e7b96c65dabbdedd963bed63d14f8b9f28fd729fc8",
+        "nim/tests/config.nims": "9019ed099f07fab332df8bdbba125e6c9b7a568af95f0ebd4d544425800a96ed",
+        "nim/tests/fixtures/parser_cases.json": "c77c9814849fdc4cf1a90533d5962795e02b97f18dd718be2fe87862d8400d50",
+        "nim/tests/fixtures/root_ast.json": "3e93c8f3f9473f8a60aea64143e7251072b94fc9619608a7bb89ec83d5970a6f",
+        "nim/tests/fixtures/workloads.json": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea",
+        "nim/tests/test_control_flow.nim": "e03f1881c607e03250fe7e645b579cf853b93cec9cd45f2ef241c08fecda0750",
+        "nim/tests/test_execution_slice.nim": "284b42070604d78025ca9b2b6e34069143ec700159be05ef3d53b714f909ca9f",
+        "nim/tests/test_fastpaths.nim": "d232cbdb158d9aed04d4e5348be88291bb0fc89b9bc998dc9238e0e15a24145a",
+        "nim/tests/test_functions.nim": "69b7f43aaebf9af623503286d7bd31c01e93cbc5ca6a77824ff50d9190b86eac",
+        "nim/tests/test_outcomes.nim": "c17ee84ced716d37e5353e390aa4340da2a017a67ec2887262dacb84678090c5",
+        "nim/tests/test_parser_gate.nim": "b1c52133f402f0b83082da95c8e55d0c07c77b0af9e5bc9dda43b524d3c81f32",
+        "nim/tests/test_paths.nim": "7329b2bfaf7b11591a0744ee7bba6b59f7fafd66fad0e71ab39319065143624c",
+        "nim/tests/test_prepared_core.nim": "835ce657c656d8e7bd8fe5970bbf6f6af65deedc0f1302e10c8abe2c89be2bf4",
+        "nim/tests/test_root_library.nim": "419c815a9fcdaac2feb59d7601b8a7d9595983171a1647a42d89f2126801ffd8",
+        "nim/tests/test_workloads.nim": "e07764a550d75184e86614d79b810cf036918ac8ab85f422ace5e1ab88cb49ae",
+        "nim/tools/benchmark.nim": "5f07d092f5445e1f942227a191e4cb7783635755ce724c9f16e50305fdb89b29",
+        "slip/root.slip": "425886c21f000e72617e5e3a945271e65e171fb2fcd848e67293250e92dea5d2"
+      },
+      "compiler_sha256": "61f4f1b647676484567e2a6107787e482a48ca095f265dcae9805ef399f1f45a",
+      "koine_library_sha256": "024b51d208a6f158249ac93db8f308629ca493970264416f84ccb4c4fb0c4117",
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-d:release",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-fastpaths-20261027/group-b/benchmark",
+        "--nimcache:/tmp/opencode/slip-nim-fastpaths-20261027/group-b/cache",
+        "/tmp/opencode/slip-nim-fastpaths-20261027/group-b/nim/tools/benchmark.nim"
+      ],
+      "environment": {
+        "KOINE_NIM_PATH": "/mnt/x/mabandits/code/koine/nim"
+      },
+      "compiler_output": "/tmp/opencode/slip-nim-fastpaths-20261027/group-b/nim/tools/benchmark.nim(1, 11) Warning: use command `nimble install checksums` and import `checksums/sha1` instead; sha1 is deprecated [Deprecated]\n",
+      "output": "loop-sum: 1.59483096875 ms\nfunction-calls: 2.502343859375 ms\ntraverse-objects: 0.1336734921875 ms\n",
+      "binary_sha256": "39d7550e59b5b12c8ee0cb1b2c44d401e3893a1cff074c066ea7691a7b71106b",
+      "benchmark": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 65303289,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+          "nim/src/slip.nim": "B80C22CAD43C9CFC917BCFB8EBD336D634060395",
+          "nim/src/slip_nim/value.nim": "15E503A510C09D198AC7EE6BA488B85BD37328B3",
+          "nim/src/slip_nim/eval.nim": "68CB235E06F833A3F88101B57D1D193706201123",
+          "nim/src/slip_nim/ast.nim": "AAAA713DF14E8C00F608B5B61492F84073BF222A",
+          "nim/src/slip_nim/core.nim": "7294046878E216A545CD3A4E83EAB14F7D1D5990",
+          "nim/src/slip_nim/parser.nim": "1EC211A57C90B4D6EA4C4742FE94FD8E2059336F",
+          "nim/src/slip_nim/library.nim": "617A8625F8C4056892A1631889542E377CF4495E",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 128,
+            "samples_ns_per_call": [
+              1594830.96875,
+              1576145.6875,
+              1657830.7265625,
+              1571533.0703125,
+              1636170.8125,
+              1610793.90625,
+              1593131.5546875
+            ],
+            "median_ns": 1594830.96875,
+            "min_ns": 1571533.0703125,
+            "max_ns": 1657830.7265625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2511572.40625,
+              2356328.421875,
+              2632357.328125,
+              2525803.578125,
+              2405492.078125,
+              2502343.859375,
+              2359287.46875
+            ],
+            "median_ns": 2502343.859375,
+            "min_ns": 2356328.421875,
+            "max_ns": 2632357.328125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              132128.2080078125,
+              131013.9541015625,
+              150889.7353515625,
+              132960.068359375,
+              134973.91796875,
+              136225.755859375,
+              133673.4921875
+            ],
+            "median_ns": 133673.4921875,
+            "min_ns": 131013.9541015625,
+            "max_ns": 150889.7353515625,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    },
+    {
+      "stage": "group-c-final",
+      "source_snapshot": "/tmp/opencode/slip-nim-fastpaths-20261027/group-c-final",
+      "source_sha256": {
+        "benchmarks/python_overhead.slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "grammar/slip_grammar.yaml": "3fffd22db3c7db12e7b7d522f17c822cf371278deb091f7e8230afd2b7d6e7ff",
+        "grammar/slip_path.yaml": "2e6eb64e0a65436b2f32c5cbe525036a6701047923a4c3809a476a096aae4dba",
+        "grammar/slip_sig.yaml": "7432a523c8709930e088aa2556c29a67ed614b2828142afd062234893cda7d6c",
+        "nim/config.nims": "946a39080ed75be4716a61676de5d8a6b096e72a05aed2cf1bc4ac0387bb45a3",
+        "nim/src/slip.nim": "fda9d28335d5e89cf70c41712210e40d13f6518e1654bb82677edb44acc32e88",
+        "nim/src/slip_nim/ast.nim": "c49896011671d6ab468255180fabc9c8a8339c785d741b72d939cd2cf1e7dcf9",
+        "nim/src/slip_nim/core.nim": "107019970570e811a19d04f814dafd22c3b8ecb368c712927170860b53d9fe72",
+        "nim/src/slip_nim/eval.nim": "d8447d935ba8ebf9dea37842729af7567f0a0260c609aa129d0a68369dcccbd9",
+        "nim/src/slip_nim/library.nim": "5c6a94dc937dee97208c93005768a1a5d1d70d82c0aa41abff80ec28e6e3456f",
+        "nim/src/slip_nim/parser.nim": "01cb13171b398c073e9204405ac16fe61b8f049139d7d3cdbad7ea056950a5f6",
+        "nim/src/slip_nim/value.nim": "6e6eead533645a840f4c2b9b4ff62348d30044e88b9a1d21b3d4f213f6596e55",
+        "nim/src/slip_nim.nim": "ae038fe1627bdd3c446d23e7b96c65dabbdedd963bed63d14f8b9f28fd729fc8",
+        "nim/tests/config.nims": "9019ed099f07fab332df8bdbba125e6c9b7a568af95f0ebd4d544425800a96ed",
+        "nim/tests/fixtures/parser_cases.json": "c77c9814849fdc4cf1a90533d5962795e02b97f18dd718be2fe87862d8400d50",
+        "nim/tests/fixtures/root_ast.json": "3e93c8f3f9473f8a60aea64143e7251072b94fc9619608a7bb89ec83d5970a6f",
+        "nim/tests/fixtures/workloads.json": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea",
+        "nim/tests/test_control_flow.nim": "e03f1881c607e03250fe7e645b579cf853b93cec9cd45f2ef241c08fecda0750",
+        "nim/tests/test_execution_slice.nim": "284b42070604d78025ca9b2b6e34069143ec700159be05ef3d53b714f909ca9f",
+        "nim/tests/test_fastpaths.nim": "c8a18f535a8e2b73e3ee7dbcbc45b9cc4823daaab7f4e239ccf414fc13e51006",
+        "nim/tests/test_functions.nim": "69b7f43aaebf9af623503286d7bd31c01e93cbc5ca6a77824ff50d9190b86eac",
+        "nim/tests/test_outcomes.nim": "c17ee84ced716d37e5353e390aa4340da2a017a67ec2887262dacb84678090c5",
+        "nim/tests/test_parser_gate.nim": "b1c52133f402f0b83082da95c8e55d0c07c77b0af9e5bc9dda43b524d3c81f32",
+        "nim/tests/test_paths.nim": "7329b2bfaf7b11591a0744ee7bba6b59f7fafd66fad0e71ab39319065143624c",
+        "nim/tests/test_prepared_core.nim": "835ce657c656d8e7bd8fe5970bbf6f6af65deedc0f1302e10c8abe2c89be2bf4",
+        "nim/tests/test_root_library.nim": "419c815a9fcdaac2feb59d7601b8a7d9595983171a1647a42d89f2126801ffd8",
+        "nim/tests/test_workloads.nim": "e07764a550d75184e86614d79b810cf036918ac8ab85f422ace5e1ab88cb49ae",
+        "nim/tools/benchmark.nim": "5f07d092f5445e1f942227a191e4cb7783635755ce724c9f16e50305fdb89b29",
+        "slip/root.slip": "425886c21f000e72617e5e3a945271e65e171fb2fcd848e67293250e92dea5d2"
+      },
+      "compiler_sha256": "61f4f1b647676484567e2a6107787e482a48ca095f265dcae9805ef399f1f45a",
+      "koine_library_sha256": "024b51d208a6f158249ac93db8f308629ca493970264416f84ccb4c4fb0c4117",
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-d:release",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-fastpaths-20261027/group-c-final/benchmark",
+        "--nimcache:/tmp/opencode/slip-nim-fastpaths-20261027/group-c-final/cache",
+        "/tmp/opencode/slip-nim-fastpaths-20261027/group-c-final/nim/tools/benchmark.nim"
+      ],
+      "environment": {
+        "KOINE_NIM_PATH": "/mnt/x/mabandits/code/koine/nim"
+      },
+      "compiler_output": "/tmp/opencode/slip-nim-fastpaths-20261027/group-c-final/nim/tools/benchmark.nim(1, 11) Warning: use command `nimble install checksums` and import `checksums/sha1` instead; sha1 is deprecated [Deprecated]\n",
+      "output": "loop-sum: 1.547934 ms\nfunction-calls: 2.394582890625 ms\ntraverse-objects: 0.1355303232421875 ms\n",
+      "binary_sha256": "77a6ef0da9385b0b8531d18088c7ab2222c9eec4f2ca27c525b5507b681975dc",
+      "benchmark": {
+        "nim_version": "2.2.12",
+        "cpu": "amd64",
+        "os": "linux",
+        "release": true,
+        "int_bits": 64,
+        "float_bits": 64,
+        "overflow_checks": true,
+        "bounds_checks": true,
+        "preparation_ns": 72601634,
+        "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+        "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+        "source_sha1": {
+          "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+          "nim/src/slip.nim": "B80C22CAD43C9CFC917BCFB8EBD336D634060395",
+          "nim/src/slip_nim/value.nim": "15E503A510C09D198AC7EE6BA488B85BD37328B3",
+          "nim/src/slip_nim/eval.nim": "68CB235E06F833A3F88101B57D1D193706201123",
+          "nim/src/slip_nim/ast.nim": "AAAA713DF14E8C00F608B5B61492F84073BF222A",
+          "nim/src/slip_nim/core.nim": "8B9859218E46D9BC3C7109DEA88AB91778D25F52",
+          "nim/src/slip_nim/parser.nim": "1EC211A57C90B4D6EA4C4742FE94FD8E2059336F",
+          "nim/src/slip_nim/library.nim": "4F1F9F6CCB592B695D75F12EEBEB5F050406F65D",
+          "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+          "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+          "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+          "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+          "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+          "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+        },
+        "cases": [
+          {
+            "name": "loop-sum",
+            "result": 499500,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              1547241.125,
+              1626226.828125,
+              1605334.015625,
+              1543278.828125,
+              1547934.0,
+              1653689.421875,
+              1521412.734375
+            ],
+            "median_ns": 1547934.0,
+            "min_ns": 1521412.734375,
+            "max_ns": 1653689.421875,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "function-calls",
+            "result": 1000,
+            "calls_per_batch": 64,
+            "samples_ns_per_call": [
+              2427238.375,
+              2369580.59375,
+              2470385.46875,
+              2389428.546875,
+              2283423.9375,
+              2394582.890625,
+              2493335.28125
+            ],
+            "median_ns": 2394582.890625,
+            "min_ns": 2283423.9375,
+            "max_ns": 2493335.28125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          },
+          {
+            "name": "traverse-objects",
+            "result": [
+              26,
+              533
+            ],
+            "calls_per_batch": 1024,
+            "samples_ns_per_call": [
+              141111.8671875,
+              146340.30078125,
+              132617.1201171875,
+              135530.3232421875,
+              133915.0810546875,
+              131619.9228515625,
+              137403.09765625
+            ],
+            "median_ns": 135530.3232421875,
+            "min_ns": 131619.9228515625,
+            "max_ns": 146340.30078125,
+            "inputs_unchanged": true,
+            "effects_empty": true
+          }
+        ]
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "loop-sum",
+      "baseline_ms": 2.747284890625,
+      "final_ms": 1.547934,
+      "baseline_final_ratio": 1.774807511576721,
+      "time_reduction_percent": 43.655861636983374,
+      "baseline_range_ms": [
+        2.6418494375,
+        2.8349443125
+      ],
+      "final_range_ms": [
+        1.521412734375,
+        1.653689421875
+      ]
+    },
+    {
+      "name": "function-calls",
+      "baseline_ms": 4.251572875,
+      "final_ms": 2.394582890625,
+      "baseline_final_ratio": 1.7754962217617427,
+      "time_reduction_percent": 43.677717375948774,
+      "baseline_range_ms": [
+        4.06688696875,
+        4.34675171875
+      ],
+      "final_range_ms": [
+        2.2834239375,
+        2.49333528125
+      ]
+    },
+    {
+      "name": "traverse-objects",
+      "baseline_ms": 0.1469584970703125,
+      "final_ms": 0.1355303232421875,
+      "baseline_final_ratio": 1.0843218960505487,
+      "time_reduction_percent": 7.776463461420113,
+      "baseline_range_ms": [
+        0.1450150244140625,
+        0.15011718359375
+      ],
+      "final_range_ms": [
+        0.1316199228515625,
+        0.14634030078125
+      ]
+    }
+  ],
+  "confirmation_runs": {
+    "baseline": {
+      "nim_version": "2.2.12",
+      "cpu": "amd64",
+      "os": "linux",
+      "release": true,
+      "int_bits": 64,
+      "float_bits": 64,
+      "overflow_checks": true,
+      "bounds_checks": true,
+      "preparation_ns": 71701678,
+      "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+      "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+      "source_sha1": {
+        "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+        "nim/src/slip.nim": "B80C22CAD43C9CFC917BCFB8EBD336D634060395",
+        "nim/src/slip_nim/value.nim": "492B44F402DC3EF91A88C6D72D6F216401259181",
+        "nim/src/slip_nim/eval.nim": "68CB235E06F833A3F88101B57D1D193706201123",
+        "nim/src/slip_nim/ast.nim": "AAAA713DF14E8C00F608B5B61492F84073BF222A",
+        "nim/src/slip_nim/core.nim": "D93746ECBD978E15751D1FEB60926C77FD3511EA",
+        "nim/src/slip_nim/parser.nim": "1EC211A57C90B4D6EA4C4742FE94FD8E2059336F",
+        "nim/src/slip_nim/library.nim": "617A8625F8C4056892A1631889542E377CF4495E",
+        "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+        "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+        "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+        "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+        "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+        "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+      },
+      "cases": [
+        {
+          "name": "loop-sum",
+          "result": 499500,
+          "calls_per_batch": 64,
+          "samples_ns_per_call": [
+            3015283.03125,
+            2913332.75,
+            2755463.25,
+            2797445.625,
+            2809447.9375,
+            2751155.21875,
+            2881761.609375
+          ],
+          "median_ns": 2809447.9375,
+          "min_ns": 2751155.21875,
+          "max_ns": 3015283.03125,
+          "inputs_unchanged": true,
+          "effects_empty": true
+        },
+        {
+          "name": "function-calls",
+          "result": 1000,
+          "calls_per_batch": 32,
+          "samples_ns_per_call": [
+            4279159.0625,
+            4255044.9375,
+            4276431.21875,
+            4337855.84375,
+            4291890.5,
+            4317940.21875,
+            4188058.15625
+          ],
+          "median_ns": 4279159.0625,
+          "min_ns": 4188058.15625,
+          "max_ns": 4337855.84375,
+          "inputs_unchanged": true,
+          "effects_empty": true
+        },
+        {
+          "name": "traverse-objects",
+          "result": [
+            26,
+            533
+          ],
+          "calls_per_batch": 1024,
+          "samples_ns_per_call": [
+            159477.81640625,
+            153060.0166015625,
+            152610.5908203125,
+            151997.302734375,
+            165826.3173828125,
+            159063.4833984375,
+            165957.1279296875
+          ],
+          "median_ns": 159063.4833984375,
+          "min_ns": 151997.302734375,
+          "max_ns": 165957.1279296875,
+          "inputs_unchanged": true,
+          "effects_empty": true
+        }
+      ]
+    },
+    "final": {
+      "nim_version": "2.2.12",
+      "cpu": "amd64",
+      "os": "linux",
+      "release": true,
+      "int_bits": 64,
+      "float_bits": 64,
+      "overflow_checks": true,
+      "bounds_checks": true,
+      "preparation_ns": 70628370,
+      "timing_scope": "seven warm samples of preloaded native SLIP calls; startup excluded",
+      "workload_sha256": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+      "source_sha1": {
+        "nim/src/slip_nim.nim": "C0F44F7E26001BF8AF6A8FF3D1B7695A6F4ED96F",
+        "nim/src/slip.nim": "B80C22CAD43C9CFC917BCFB8EBD336D634060395",
+        "nim/src/slip_nim/value.nim": "15E503A510C09D198AC7EE6BA488B85BD37328B3",
+        "nim/src/slip_nim/eval.nim": "68CB235E06F833A3F88101B57D1D193706201123",
+        "nim/src/slip_nim/ast.nim": "AAAA713DF14E8C00F608B5B61492F84073BF222A",
+        "nim/src/slip_nim/core.nim": "8B9859218E46D9BC3C7109DEA88AB91778D25F52",
+        "nim/src/slip_nim/parser.nim": "1EC211A57C90B4D6EA4C4742FE94FD8E2059336F",
+        "nim/src/slip_nim/library.nim": "4F1F9F6CCB592B695D75F12EEBEB5F050406F65D",
+        "grammar/slip_path.yaml": "2D6AA61E99663CD3050BF83488A58C25125BA245",
+        "grammar/slip_grammar.yaml": "1348439F5D4FF09E9BA1B293256F63A8824E0775",
+        "grammar/slip_sig.yaml": "938075588DA547740CB28DFAA0B52C48095E3D8F",
+        "slip/root.slip": "54D349241D86ED8F0E10B3F7B704A9A9D003337F",
+        "benchmarks/python_overhead.slip": "87C2905D4CFC75A0906510820634D3B377DAE73E",
+        "nim/tools/benchmark.nim": "0F5CAC264AEE41CC120674399C9CFC217534C891"
+      },
+      "cases": [
+        {
+          "name": "loop-sum",
+          "result": 499500,
+          "calls_per_batch": 64,
+          "samples_ns_per_call": [
+            1572292.96875,
+            1656144.234375,
+            1583217.21875,
+            1555040.625,
+            1491685.515625,
+            1520385.4375,
+            1512308.796875
+          ],
+          "median_ns": 1555040.625,
+          "min_ns": 1491685.515625,
+          "max_ns": 1656144.234375,
+          "inputs_unchanged": true,
+          "effects_empty": true
+        },
+        {
+          "name": "function-calls",
+          "result": 1000,
+          "calls_per_batch": 64,
+          "samples_ns_per_call": [
+            2379239.890625,
+            2472703.046875,
+            2519667.25,
+            2623199.34375,
+            2433525.90625,
+            2354731.6875,
+            2395623.6875
+          ],
+          "median_ns": 2433525.90625,
+          "min_ns": 2354731.6875,
+          "max_ns": 2623199.34375,
+          "inputs_unchanged": true,
+          "effects_empty": true
+        },
+        {
+          "name": "traverse-objects",
+          "result": [
+            26,
+            533
+          ],
+          "calls_per_batch": 1024,
+          "samples_ns_per_call": [
+            144477.384765625,
+            141580.1943359375,
+            137183.0712890625,
+            127718.591796875,
+            130792.267578125,
+            173496.9140625,
+            144390.6005859375
+          ],
+          "median_ns": 141580.1943359375,
+          "min_ns": 127718.591796875,
+          "max_ns": 173496.9140625,
+          "inputs_unchanged": true,
+          "effects_empty": true
+        }
+      ]
+    }
+  },
+  "confirmation_scope": "one later baseline/final replay to check variability; primary comparisons retain the original seven-sample reports",
+  "generated_c_inspection": [
+    {
+      "module": "@pslip_nim@svalue.nim.c",
+      "function": "newScopeRef",
+      "line": 5524,
+      "generated_c_sha256": "768b04d365de8937a1b6b553749199462bde83ca955d105db4c389bb2beb2230",
+      "observation": "EffectsRef allocation is only in the standalone-owner branch; metadata initialization receives 3."
+    },
+    {
+      "module": "@pslip_nim@score.nim.c",
+      "function": "takeArguments",
+      "line": 1878,
+      "generated_c_sha256": "5a548832489909f4059d3d9d5124217af10e81709c3388181c93311ee4e06c27",
+      "observation": "Owned argument payload reserves required/supplied bounded capacity before adding values."
+    },
+    {
+      "module": "@pslip_nim@slibrary.nim.c",
+      "function": "nativeIf",
+      "line": 2536,
+      "generated_c_sha256": "ac63867391a87ff46522f23f9eb8a9e37ceee9327cf5af8eca1b930fb2b2b8bc",
+      "observation": "Branch storage is a local native array, with no branch sequence or argument slice."
+    },
+    {
+      "module": "@pslip_nim@slibrary.nim.c",
+      "function": "nativeForeach",
+      "line": 3086,
+      "generated_c_sha256": "ac63867391a87ff46522f23f9eb8a9e37ceee9327cf5af8eca1b930fb2b2b8bc",
+      "observation": "One-name list branch copies one flat snapshot before iteration; no per-item singleton sequence."
+    }
+  ],
+  "reviews": {
+    "architecture": "ses_e832ab1ddffeIU2eQ93KWPQdZg",
+    "behavior": "ses_e832ab1b1ffe7tXJ77OVQDuLzv",
+    "status": "clear; source-only before/after reviews, no reviewer test execution"
+  }
+}

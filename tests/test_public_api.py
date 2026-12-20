@@ -8,6 +8,36 @@ from slip import ScriptRunner, slip_core as core
 from slip.slip_core import Generic, Lambda, Scope
 
 
+def test_named_public_overloads(tmp_path, monkeypatch):
+    path = tmp_path / "api.slip"
+    path.write_text("""
+        method: fn {a: `int`, b: `string`} ['first']
+        method: fn {b: `boolean`, a: `int` |where b} [emit 'audit' a; 'second']
+        choose: public method
+        other: public (fn {item} [item])
+    """)
+    with ScriptRunner() as runner:
+        api = runner.import_public_module("file://" + str(path))
+        assert len(api.json_schema()["anyOf"]) == 2
+        command = api.json_command_from_source("choose true 3")
+        assert command["arguments"] == {"b": True, "a": 3}
+        forms = api._forms
+
+        def selected_only(function, host):
+            assert function is api.public_exports["choose"]
+            return forms(function, host)
+
+        monkeypatch.setattr(api, "_forms", selected_only)
+        for arguments in ({"a": 3, "b": True}, {"b": True, "a": 3}):
+            command["arguments"] = arguments
+            result = api.run_json_command(command)
+            assert result.status == "ok", result.error_message
+            assert result.value == "second"
+            assert result.side_effects == [{"topics": ["audit"], "message": 3}]
+        command["arguments"] = {"b": False, "a": 3}
+        assert api.run_json_command(command).status == "err"
+
+
 @pytest.fixture(params=[
     "take: public mechanics.take\nput: public mechanics.put",
     "take: mechanics.take |public\nput: mechanics.put |public",

@@ -528,7 +528,7 @@ def test_opt_out_runs_scripts_hosts_and_public_modules_without_worker(
             return 40
 
     path = tmp_path / "api.slip"
-    path.write_text("answer: fn {n: `int`} [host-number + n] |public")
+    path.write_text("answer: fn {n: `int`} [(host-number) + n] |public")
     data = {"hp": 10}
     with ScriptRunner(host_object=Host(), host_data=lambda key: data,
                       background_io=False) as runner:

@@ -1,0 +1,313 @@
+{
+  "compiler": "Nim Compiler Version 2.2.12 [Linux: amd64]\nCompiled at 2026-09-08\nCopyright (c) 2006-2026 by Andreas Rumpf\n\ngit hash: 8e8fbf60693418dc95bb0d762fd660231d08a583\nactive boot switches: -d:release\n",
+  "source_sha256": {
+    "nim/src/slip_nim/ast.nim": "b17f75dbda8079c0667ed42dacf2c5bdf7bde2e10d99a0eb6994873936dd43f8",
+    "nim/src/slip_nim/core.nim": "bbfe5ecfbb86a38689bdcfeacc4ba3b150dd2900bde7b599a8e51adab33590c1",
+    "nim/src/slip_nim/eval.nim": "84663578b2351099d3c186ccce3abdfeb1d516f66ddd95f6e9aef12ee7e29ba5",
+    "nim/src/slip_nim/library.nim": "61cddecf12ecbca2dbcb00ef8c847136dbc3fe68dfef670c894f3d4b0aff23cc",
+    "nim/src/slip_nim/parser.nim": "d30d70a3d3ae6754261aba087b222ce2a697e9b09cbd89fc9fc0d7b5e6f08dbc",
+    "nim/src/slip_nim/value.nim": "0fcf69f220d704cd5f217a23d84d1cb43a1be4fbdf35df8e4609e2704cda5b02",
+    "nim/src/slip_nim.nim": "ae038fe1627bdd3c446d23e7b96c65dabbdedd963bed63d14f8b9f28fd729fc8",
+    "nim/src/slip_nim_cli.nim": "7749564af94b32790697900c50500ad3474e2e8002fce0f9e5c67a4e7db2c6f3",
+    "nim/tests/test_control_flow.nim": "e03f1881c607e03250fe7e645b579cf853b93cec9cd45f2ef241c08fecda0750",
+    "nim/tests/test_execution_slice.nim": "284b42070604d78025ca9b2b6e34069143ec700159be05ef3d53b714f909ca9f",
+    "nim/tests/test_functions.nim": "69b7f43aaebf9af623503286d7bd31c01e93cbc5ca6a77824ff50d9190b86eac",
+    "nim/tests/test_outcomes.nim": "c17ee84ced716d37e5353e390aa4340da2a017a67ec2887262dacb84678090c5",
+    "nim/tests/test_parser_gate.nim": "8326b66b36e85fc2eaa62c8d702a2f5b382a3da30a73a9178c793516300fbaa4",
+    "nim/tests/test_prepared_core.nim": "835ce657c656d8e7bd8fe5970bbf6f6af65deedc0f1302e10c8abe2c89be2bf4",
+    "nim/tests/test_root_library.nim": "419c815a9fcdaac2feb59d7601b8a7d9595983171a1647a42d89f2126801ffd8",
+    "nim/tests/test_workloads.nim": "e07764a550d75184e86614d79b810cf036918ac8ab85f422ace5e1ab88cb49ae",
+    "grammar/slip_grammar.yaml": "32b1de16587d2869640720d8913210aedaed94c6a1e91fa6b3bd5391a52f5ab7",
+    "grammar/slip_path.yaml": "b8f3f9bcd64330e1b9290e77a9371ad81fb3e5efd41b1e44cdb27e6730f94259",
+    "grammar/slip_sig.yaml": "7432a523c8709930e088aa2556c29a67ed614b2828142afd062234893cda7d6c",
+    "nim/tools/benchmark.nim": "5f07d092f5445e1f942227a191e4cb7783635755ce724c9f16e50305fdb89b29",
+    "nim/tools/generate_parser_fixtures.py": "3138dce447ea376629331ae40cdf8d9f8d01e31530c8e1d430f65a078a1e93b1",
+    "slip/root.slip": "425886c21f000e72617e5e3a945271e65e171fb2fcd848e67293250e92dea5d2",
+    "benchmarks/python_overhead.slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+    "nim/tests/fixtures/parser_cases.json": "886ea024774eb81745a0036ed27e41d79dfb6262f9a30752213a3d42e9bca4b9",
+    "nim/tests/fixtures/root_ast.json": "3e93c8f3f9473f8a60aea64143e7251072b94fc9619608a7bb89ec83d5970a6f",
+    "nim/tests/fixtures/workloads.json": "41f38ec79f6caec61b8767ce6f4602590fffb646786aa94d41e0ba30968875ea"
+  },
+  "suites": [
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_control_flow.nim",
+      "tests": 7,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_control_flow",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_control_flow.nim"
+      ],
+      "output": "\n[Suite] native control flow and scopes\n  [OK] if and when select blocks in the caller scope\n  [OK] while updates the caller scope\n  [OK] foreach iterates lists and key/value maps\n  [OK] for counts with the caller-visible loop variable\n  [OK] return exits a user function\n  [OK] do and run-with execute code blocks\n  [OK] scope creation and prototype inheritance\n",
+      "binary_sha256": "5266bd931c776ae5c52044626d0f0141f15154f3b92c9f2a4615e5cf5990a978"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_execution_slice.nim",
+      "tests": 11,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_execution_slice",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_execution_slice.nim"
+      ],
+      "output": "\n[Suite] native execution slice\n  [OK] flat left-to-right evaluation and bindings\n  [OK] prefix calls and pipes use the accumulator\n  [OK] native lists, dicts, and paths\n  [OK] general-key dicts keep native key types\n  [OK] containment follows native container semantics\n  [OK] logical operators short-circuit and return the selected operand\n  [OK] UTF-8 strings use Nim byte length, indexing, and slicing\n  [OK] interpolated strings evaluate holes in the current scope\n  [OK] interpolated strings dedent multiline templates\n  [OK] interpolation failures propagate\n  [OK] ordinary integers follow the Nim target and build checks\n",
+      "binary_sha256": "e2d0bec573d056de23b63e93dca382cdbdc215431959f44efb79bd60f9d72e4f"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_functions.nim",
+      "tests": 6,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_functions",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_functions.nim"
+      ],
+      "output": "\n[Suite] native functions and dispatch\n  [OK] user functions bind arguments in a call scope\n  [OK] closures retain their definition scope\n  [OK] typed methods participate in dispatch\n  [OK] rest arguments bind as a list\n  [OK] guards participate in method selection\n  [OK] no matching method fails loudly\n",
+      "binary_sha256": "b69a74b2673610923100382607311bb715a4dab5627d1c67d5341c36ae70e6df"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_outcomes.nim",
+      "tests": 6,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_outcomes",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_outcomes.nim"
+      ],
+      "output": "\n[Suite] outcomes and effects\n  [OK] do returns a successful outcome\n  [OK] do captures structured domain failures\n  [OK] do captures runtime failures\n  [OK] do captures only effects emitted inside the block\n  [OK] return passes through do\n  [OK] unhandled failures preserve code and data\n",
+      "binary_sha256": "fa7b89aaccf005c0805a490244438ce5ee5207990edaabc8624f1e4e220eda07"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_parser_gate.nim",
+      "tests": 5,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_parser_gate",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_parser_gate.nim"
+      ],
+      "output": "\n[Suite] native Koine parser gate\n  [OK] all generated parser cases match Python Koine\n  [OK] full root library AST matches Python Koine\n  [OK] syntax errors remain ordinary parse results\n  [OK] Unicode and integer token text survive the boundary\n  [OK] placeholder path and signature grammars are available\n",
+      "binary_sha256": "43ce9c5334422c9fc36f01c40b98c2dbbe0b4562848f3ed8844d798a308a5536"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_prepared_core.nim",
+      "tests": 28,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_prepared_core",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_prepared_core.nim"
+      ],
+      "output": "\n[Suite] prepared native execution contracts\n  [OK] definitions capture native operators and retain live operands\n  [OK] parameters and member reads stay invocation dependent\n  [OK] function arguments stay values and explicit groups call once\n  [OK] head functions always require their declared arguments\n  [OK] completed grouped callable results remain data\n  [OK] retained lists hold the original native procedure values\n  [OK] nested constructors interpolation and controls reuse preparation\n  [OK] dynamic loop signatures shadow captures only in the current call\n  [OK] derived binder selection is unread during binding and read once per call\n  [OK] raw same-scope execution observes newly introduced loop names\n  [OK] SLIP controls retain original captures and caller-owned effects\n  [OK] nested run-with preserves lexical identity target writes and effects\n  [OK] fresh Code graphs share preparation while explicit execution sees edits\n  [OK] call invokes and setters preserve already-produced data and exact arity\n  [OK] deletion retains empty ancestors and prototype bindings\n  [OK] native generic identity retains method extension\n  [OK] dispatch observes prototype identity and declared parameter order\n  [OK] both signature guards and attached guards retain their captures\n  [OK] unselected branch getters are not evaluated\n  [OK] return stops later argument effects and passes through do\n  [OK] member-selected binders prepare local shadow fallbacks without reading members\n  [OK] composite signatures retain original prototypes after rebinding\n  [OK] dictionary definitions dispatch and retain generic extension identity\n  [OK] loop variables replace callable values rather than adding methods\n  [OK] invalid native arguments produce Outcomes instead of variant defects\n  [OK] grouped path bases retain native object identity\n  [OK] native dictionary keys retain referenced values and iterate their identity\n  [OK] assignment right-hand sides use the same call-head binding rules\n",
+      "binary_sha256": "cd2466db9f20b9ae780da7dc9a78481f6b19d62dd40cca18202b4beb81780491"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_root_library.nim",
+      "tests": 5,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_root_library",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_root_library.nim"
+      ],
+      "output": "\n[Suite] shared root library\n  [OK] root.slip loads into the native evaluator\n  [OK] root predicates use native values\n  [OK] root collection helpers run through native functions\n  [OK] root scope construction is available\n  [OK] root control helpers use sig reflection and caller scopes\n",
+      "binary_sha256": "69da8785236f3a42612eb49c63c9ec92fe8e91b69f8d86fb0670eb18829a7762"
+    },
+    {
+      "mode": "debug",
+      "module": "nim/tests/test_workloads.nim",
+      "tests": 2,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/debug-test_workloads",
+        "--nimcache:/tmp/opencode/slip-nim-verification/debug-cache",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_workloads.nim"
+      ],
+      "output": "\n[Suite] unchanged preloaded native workloads\n  [OK] all three real workload algorithms retain results inputs and effects\n  [OK] zero and smaller inputs retain ordinary loop behavior\n",
+      "binary_sha256": "e64d01af3094f06e4a4553bfc59d273e4f96030d7d873ccb1b1ca7eb3d2a8e71"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_control_flow.nim",
+      "tests": 7,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_control_flow",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_control_flow.nim"
+      ],
+      "output": "\n[Suite] native control flow and scopes\n  [OK] if and when select blocks in the caller scope\n  [OK] while updates the caller scope\n  [OK] foreach iterates lists and key/value maps\n  [OK] for counts with the caller-visible loop variable\n  [OK] return exits a user function\n  [OK] do and run-with execute code blocks\n  [OK] scope creation and prototype inheritance\n",
+      "binary_sha256": "3fad9c09cfca269311c0cdd268db97d0ea8c5aff208255ff38abbaa7ff378fff"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_execution_slice.nim",
+      "tests": 11,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_execution_slice",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_execution_slice.nim"
+      ],
+      "output": "\n[Suite] native execution slice\n  [OK] flat left-to-right evaluation and bindings\n  [OK] prefix calls and pipes use the accumulator\n  [OK] native lists, dicts, and paths\n  [OK] general-key dicts keep native key types\n  [OK] containment follows native container semantics\n  [OK] logical operators short-circuit and return the selected operand\n  [OK] UTF-8 strings use Nim byte length, indexing, and slicing\n  [OK] interpolated strings evaluate holes in the current scope\n  [OK] interpolated strings dedent multiline templates\n  [OK] interpolation failures propagate\n  [OK] ordinary integers follow the Nim target and build checks\n",
+      "binary_sha256": "f01fbe7daec9969694e74c64672a70ceabb91487b5d3d688d72d410b3b48b988"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_functions.nim",
+      "tests": 6,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_functions",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_functions.nim"
+      ],
+      "output": "\n[Suite] native functions and dispatch\n  [OK] user functions bind arguments in a call scope\n  [OK] closures retain their definition scope\n  [OK] typed methods participate in dispatch\n  [OK] rest arguments bind as a list\n  [OK] guards participate in method selection\n  [OK] no matching method fails loudly\n",
+      "binary_sha256": "43a838db134bfc131df40c1bdd93b044d507c38bc8bef69bc4aac989ad39aa23"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_outcomes.nim",
+      "tests": 6,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_outcomes",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_outcomes.nim"
+      ],
+      "output": "\n[Suite] outcomes and effects\n  [OK] do returns a successful outcome\n  [OK] do captures structured domain failures\n  [OK] do captures runtime failures\n  [OK] do captures only effects emitted inside the block\n  [OK] return passes through do\n  [OK] unhandled failures preserve code and data\n",
+      "binary_sha256": "bf02e7386f70fc7a9f24bfee4d9207cb7184949064605012f51f90cfb4a9eec7"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_parser_gate.nim",
+      "tests": 5,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_parser_gate",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_parser_gate.nim"
+      ],
+      "output": "\n[Suite] native Koine parser gate\n  [OK] all generated parser cases match Python Koine\n  [OK] full root library AST matches Python Koine\n  [OK] syntax errors remain ordinary parse results\n  [OK] Unicode and integer token text survive the boundary\n  [OK] placeholder path and signature grammars are available\n",
+      "binary_sha256": "617993a152ecd46448c9caab8ca7ce7a35341567d8ac592414896101d76ad90c"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_prepared_core.nim",
+      "tests": 28,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_prepared_core",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_prepared_core.nim"
+      ],
+      "output": "\n[Suite] prepared native execution contracts\n  [OK] definitions capture native operators and retain live operands\n  [OK] parameters and member reads stay invocation dependent\n  [OK] function arguments stay values and explicit groups call once\n  [OK] head functions always require their declared arguments\n  [OK] completed grouped callable results remain data\n  [OK] retained lists hold the original native procedure values\n  [OK] nested constructors interpolation and controls reuse preparation\n  [OK] dynamic loop signatures shadow captures only in the current call\n  [OK] derived binder selection is unread during binding and read once per call\n  [OK] raw same-scope execution observes newly introduced loop names\n  [OK] SLIP controls retain original captures and caller-owned effects\n  [OK] nested run-with preserves lexical identity target writes and effects\n  [OK] fresh Code graphs share preparation while explicit execution sees edits\n  [OK] call invokes and setters preserve already-produced data and exact arity\n  [OK] deletion retains empty ancestors and prototype bindings\n  [OK] native generic identity retains method extension\n  [OK] dispatch observes prototype identity and declared parameter order\n  [OK] both signature guards and attached guards retain their captures\n  [OK] unselected branch getters are not evaluated\n  [OK] return stops later argument effects and passes through do\n  [OK] member-selected binders prepare local shadow fallbacks without reading members\n  [OK] composite signatures retain original prototypes after rebinding\n  [OK] dictionary definitions dispatch and retain generic extension identity\n  [OK] loop variables replace callable values rather than adding methods\n  [OK] invalid native arguments produce Outcomes instead of variant defects\n  [OK] grouped path bases retain native object identity\n  [OK] native dictionary keys retain referenced values and iterate their identity\n  [OK] assignment right-hand sides use the same call-head binding rules\n",
+      "binary_sha256": "1d7c9afafd471c4db63a717891c03d1c88985f326642e26f6f97d9214ca41cde"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_root_library.nim",
+      "tests": 5,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_root_library",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_root_library.nim"
+      ],
+      "output": "\n[Suite] shared root library\n  [OK] root.slip loads into the native evaluator\n  [OK] root predicates use native values\n  [OK] root collection helpers run through native functions\n  [OK] root scope construction is available\n  [OK] root control helpers use sig reflection and caller scopes\n",
+      "binary_sha256": "bdfb004c03b535361a5de9ffab7fbccc8396fa3ef7abaaa396cfdd4d15ca2d26"
+    },
+    {
+      "mode": "release",
+      "module": "nim/tests/test_workloads.nim",
+      "tests": 2,
+      "command": [
+        "/tmp/opencode/nim-2.2.12/bin/nim",
+        "c",
+        "-r",
+        "--hints:off",
+        "--out:/tmp/opencode/slip-nim-verification/release-test_workloads",
+        "--nimcache:/tmp/opencode/slip-nim-verification/release-cache",
+        "-d:release",
+        "/mnt/x/mabandits/code/slip/nim/tests/test_workloads.nim"
+      ],
+      "output": "\n[Suite] unchanged preloaded native workloads\n  [OK] all three real workload algorithms retain results inputs and effects\n  [OK] zero and smaller inputs retain ordinary loop behavior\n",
+      "binary_sha256": "bdd19f8b43c1afead6a4897aa5ab8939c8696a3580efe92aea12540591bd593c"
+    }
+  ],
+  "test_totals": {
+    "debug": 70,
+    "release": 70
+  },
+  "standalone_cli_checks": 3,
+  "cli_without_path_executables": true,
+  "cli_binary_sha256": "9ecf1dd6f079d5012c6d4cb6d6dcf1f16192ef77150cc3268039e0a513477739",
+  "cli_build_command": [
+    "/tmp/opencode/nim-2.2.12/bin/nim",
+    "c",
+    "-d:release",
+    "--hints:off",
+    "--out:/tmp/opencode/slip-nim-verification/slip",
+    "--nimcache:/tmp/opencode/slip-nim-verification/cli-cache",
+    "/mnt/x/mabandits/code/slip/nim/src/slip_nim_cli.nim"
+  ]
+}

@@ -1,0 +1,239 @@
+{
+  "python_version": "3.12.11 (main, Jun 12 2025, 12:40:51) [Clang 20.1.4 ]",
+  "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.35",
+  "koine_version": "0.11.2",
+  "gc_enabled": true,
+  "preparation_ns": 877765449,
+  "preparation_scope": "runner construction and SLIP loading; imports excluded",
+  "timing_scope": "warm native invocation versus direct Python call",
+  "execution": "synchronous",
+  "slip_version": "0.3.0",
+  "package_path": "/mnt/x/mabandits/code/slip/slip",
+  "batch_target_ns": 100000000,
+  "warmup_calls": 3,
+  "source_sha256": {
+    "slip": "31991627a04d768fffce2f4946919cb69eb8a67f0b23e276f6bb68d82f6aa36e",
+    "python": "e2c76c9ffa8ee2121fc639a2449f94a72cba259d467069cb9de59547cef5eb74"
+  },
+  "runtime_sha256": {
+    "__init__.py": "86a96eadd86246f92c22ea4d979c77981032e87ce025024d2e1d305688e9e310",
+    "__main__.py": "0f7d54f3fbb1f79a85eb8110f11793db99da6f3c61ee979de5abe9a1b5f3fdb3",
+    "cli.py": "baa4476d6367499f604eaaf8e0f46f0856a336b5283d2407316229c620af68da",
+    "root.slip": "e2ece908c35bdf9a2e31f7f7aa67e2400731810ef0ed25cff7f5b35cc5f54f3c",
+    "slip_cache.py": "9d4c9a0a9471f27eb5d9cdc1b8c74a8ca75c559b9efce1e825dd603aefde6d13",
+    "slip_core.py": "2fae1cdb4961f19f25b93a855e3906340b10d0e6278816918775b6ae9a09f327",
+    "slip_embedding.py": "b19c839e91b26a0d0d2ae17a900f5a0f524bdb4fe6db8442741b92fe9d5a020f",
+    "slip_jobs.py": "301cca2047720af65c2b0f685e57c39edf6bec26a35f5b3b7b91525f376effb2",
+    "slip_library.py": "3dc9c318f6df1e9408bc760e8c9fe2505b8e6bba8c8c734dbb8876bc84501d97",
+    "slip_persistence.py": "a252575877f91a34f49e9c21710882e97fc35a5a1a2e8af0d62aafeb89f0c262",
+    "slip_public.py": "a6750dc85dd51e5f5fb223d5879188ae8cc70c2448cf4efea2ac7a4d435314c6",
+    "slip_resources.py": "090b02f1f5abb3aeca513f10a9e0280506e509ca995846e4f107876d90c18a0f",
+    "slip_syntax.py": "23aff581190565df897b893afcc2a7af54fccd45369c0059d7a3c535e08ddba1"
+  },
+  "cases": [
+    {
+      "name": "loop-sum",
+      "input_size": 1000,
+      "result": 499500,
+      "python": {
+        "calls_per_batch": 4096,
+        "samples_ns_per_call": [
+          37211.752685546875,
+          37526.286376953125,
+          37332.814208984375,
+          36751.259521484375,
+          36827.845703125,
+          37130.86376953125,
+          38118.48095703125
+        ],
+        "median_ns": 37211.752685546875,
+        "min_ns": 36751.259521484375,
+        "max_ns": 38118.48095703125
+      },
+      "slip": {
+        "calls_per_batch": 32,
+        "samples_ns_per_call": [
+          4764679.09375,
+          4858187.28125,
+          4834724.0,
+          4740138.53125,
+          4725365.59375,
+          4724957.34375,
+          4911623.90625
+        ],
+        "median_ns": 4764679.09375,
+        "min_ns": 4724957.34375,
+        "max_ns": 4911623.90625
+      },
+      "slip_to_python_ratio": 128.042318619424,
+      "extra_ns_per_call": 4727467.341064453,
+      "profile_calls": {
+        "slip_core.py:inherit": 1,
+        "slip_core.py:execute": 2002,
+        "slip_core.py:while_loop": 1,
+        "slip_core.py:evaluate": 5007,
+        "slip_core.py:call_context": 1,
+        "slip_core.py:prepared": 2004,
+        "slip_core.py:store": 2002,
+        "slip_core.py:frame": 1,
+        "slip_core.py:__call__": 2003,
+        "slip_core.py:run": 1,
+        "slip_core.py:is_list": 2000,
+        "slip_core.py:accepts": 1,
+        "slip_core.py:literal": 2,
+        "slip_core.py:invoke": 2,
+        "slip_core.py:scope_arguments": 2,
+        "slip_core.py:read_name": 5003,
+        "slip_core.py:add": 2000,
+        "slip_core.py:bind_name": 2002,
+        "slip_core.py:dereference": 5003,
+        "slip_core.py:__init__": 1,
+        "slip_core.py:operands": 3003,
+        "slip_core.py:lookup": 5003,
+        "slip_core.py:match": 1
+      },
+      "inputs_unchanged": true,
+      "effects_empty": true
+    },
+    {
+      "name": "function-calls",
+      "input_size": 1000,
+      "result": 1000,
+      "python": {
+        "calls_per_batch": 2048,
+        "samples_ns_per_call": [
+          61150.296875,
+          61235.0224609375,
+          61889.9765625,
+          61166.615234375,
+          61425.52001953125,
+          62016.64794921875,
+          61089.25
+        ],
+        "median_ns": 61235.0224609375,
+        "min_ns": 61089.25,
+        "max_ns": 62016.64794921875
+      },
+      "slip": {
+        "calls_per_batch": 16,
+        "samples_ns_per_call": [
+          8376290.375,
+          8318222.9375,
+          8342247.8125,
+          8242742.625,
+          8214048.1875,
+          8204377.4375,
+          8402285.4375
+        ],
+        "median_ns": 8318222.9375,
+        "min_ns": 8204377.4375,
+        "max_ns": 8402285.4375
+      },
+      "slip_to_python_ratio": 135.84093878313325,
+      "extra_ns_per_call": 8256987.9150390625,
+      "profile_calls": {
+        "slip_core.py:inherit": 1001,
+        "slip_core.py:execute": 3002,
+        "slip_core.py:while_loop": 1,
+        "slip_core.py:evaluate": 6007,
+        "slip_core.py:call_context": 1,
+        "slip_core.py:prepared": 3004,
+        "slip_core.py:store": 2002,
+        "slip_core.py:frame": 1001,
+        "slip_core.py:__call__": 3003,
+        "slip_core.py:run": 1001,
+        "slip_core.py:is_list": 2000,
+        "slip_core.py:accepts": 1001,
+        "slip_core.py:literal": 2,
+        "slip_core.py:invoke": 1002,
+        "slip_core.py:scope_arguments": 1002,
+        "slip_core.py:read_name": 5003,
+        "slip_core.py:add": 2000,
+        "slip_core.py:bind_name": 2002,
+        "slip_core.py:dereference": 5003,
+        "slip_core.py:__init__": 1001,
+        "slip_core.py:operands": 4003,
+        "slip_core.py:lookup": 5003,
+        "slip_core.py:match": 1001
+      },
+      "inputs_unchanged": true,
+      "effects_empty": true
+    },
+    {
+      "name": "traverse-objects",
+      "input_size": 40,
+      "result": [
+        26,
+        533
+      ],
+      "python": {
+        "calls_per_batch": 65536,
+        "samples_ns_per_call": [
+          1501.7523803710938,
+          1515.5207977294922,
+          1550.0648803710938,
+          1515.2648620605469,
+          1534.7584991455078,
+          1484.1509399414062,
+          1491.169692993164
+        ],
+        "median_ns": 1515.2648620605469,
+        "min_ns": 1484.1509399414062,
+        "max_ns": 1550.0648803710938
+      },
+      "slip": {
+        "calls_per_batch": 512,
+        "samples_ns_per_call": [
+          308502.455078125,
+          310759.970703125,
+          305581.26171875,
+          312296.3046875,
+          309302.9375,
+          301600.23046875,
+          301897.431640625
+        ],
+        "median_ns": 308502.455078125,
+        "min_ns": 301600.23046875,
+        "max_ns": 312296.3046875
+      },
+      "slip_to_python_ratio": 203.5963895174109,
+      "extra_ns_per_call": 306987.19021606445,
+      "profile_calls": {
+        "slip_core.py:inherit": 1,
+        "slip_core.py:conditional": 40,
+        "slip_core.py:execute": 107,
+        "slip_core.py:evaluate": 192,
+        "slip_core.py:call_context": 1,
+        "slip_core.py:prepared": 109,
+        "slip_core.py:store": 54,
+        "slip_core.py:walk": 66,
+        "slip_core.py:member_value": 92,
+        "slip_core.py:frame": 1,
+        "slip_core.py:__call__": 55,
+        "slip_library.py:foreach": 1,
+        "slip_core.py:lazy_arguments": 40,
+        "slip_core.py:make_list": 1,
+        "slip_core.py:run": 1,
+        "slip_core.py:is_list": 144,
+        "slip_core.py:accepts": 1,
+        "slip_core.py:literal": 67,
+        "slip_core.py:invoke": 42,
+        "slip_core.py:scope_arguments": 2,
+        "slip_core.py:stacks": 1,
+        "slip_core.py:read_name": 55,
+        "slip_core.py:add": 52,
+        "slip_core.py:read": 66,
+        "slip_core.py:<lambda>": 66,
+        "slip_core.py:bind_name": 94,
+        "slip_core.py:dereference": 121,
+        "slip_core.py:__init__": 1,
+        "slip_core.py:bind": 1,
+        "slip_core.py:operands": 54,
+        "slip_core.py:lookup": 121,
+        "slip_core.py:match": 1
+      },
+      "inputs_unchanged": true,
+      "effects_empty": true
+    }
+  ]
+}

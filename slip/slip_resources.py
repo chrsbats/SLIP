@@ -11,10 +11,10 @@ import toml
 import xmltodict
 from safer_yaml import dump, dumps, load, loads
 
-from .slip_cache import load_code
+from .slip_cache import load_code, load_resolved
 from .slip_core import (
-    Code, Failure, Path as SlipPath, PathLiteral, Return, Scope,
-    bind, execute, make_dict,
+    Code, Failure, Locator, Path as SlipPath, PathLiteral, Return, Scope,
+    _local_value, _MISSING, bind, execute, make_dict,
 )
 from .slip_library import plain_data
 from .slip_jobs import IOWorker
@@ -25,6 +25,12 @@ from .slip_syntax import format_source, parse
 class Resource:
     locator: str
     options: dict = field(default_factory=dict)
+
+
+def is_http(resource, path):
+    if path is _MISSING:
+        return resource.locator.startswith(("http://", "https://"))
+    return path is None
 
 
 class Resources:
@@ -47,8 +53,10 @@ class Resources:
         if self.worker is not None:
             self.worker.check_host_thread()
 
-    def path(self, locator, scope):
+    def path(self, locator, scope, *, optional=False):
         if not locator.startswith("file://"):
+            if optional:
+                return None
             raise ValueError(f"Unsupported resource locator: {locator}")
         path = Path(locator[7:] or ".").expanduser()
         if not path.is_absolute():
@@ -59,9 +67,14 @@ class Resources:
         return path.resolve()
 
     def resource(self, target, *, scope):
+        return self._normalize(target, scope)[0]
+
+    def _normalize(self, target, scope):
+        # A fresh locator gives us both the handle and its destination.
+        # Existing handles are mutable, so inspect them at the point of use.
         self.check_host_thread()
         if isinstance(target, Resource):
-            return target
+            return target, _MISSING
         options = {}
         if isinstance(target, PathLiteral):
             path = target.path
@@ -73,35 +86,58 @@ class Resources:
         if not isinstance(target, str):
             raise TypeError("Expected a resource locator")
         if target.startswith(("http://", "https://")):
-            return Resource(str(target), options)
-        return Resource("file://" + str(self.path(target, scope)), options)
+            handle = Resource(str(target), options)
+            return handle, None if type(target) in (str, Locator) else _MISSING
+        resolve = self.path
+        path = resolve(target, scope)
+        handle = Resource("file://" + str(path), options)
+        if getattr(resolve, "__func__", None) is not Resources.path:
+            return handle, _MISSING
+        return handle, path
+
+    def _locate(self, target, scope):
+        resource = self.resource
+        if getattr(resource, "__func__", None) is not Resources.resource:
+            return resource(target, scope=scope), _MISSING
+        return self._normalize(target, scope)
 
     def get(self, target, options=None, *, scope):
-        resource = self.resource(target, scope=scope)
+        resource, path = self._locate(target, scope)
         config = {**resource.options, **(options or {})}
-        if resource.locator.startswith(("http://", "https://")):
+        if is_http(resource, path):
             return self.request("GET", resource.locator, config)
-        path = self.path(resource.locator, scope)
-        return read_file(path, config)
+        if path is not _MISSING:
+            return read_file(path, config, resolved=True)
+        resolve = self.path
+        path = resolve(resource.locator, scope)
+        resolved = getattr(resolve, "__func__", None) is Resources.path
+        return read_file(path, config, resolved=resolved)
+
+    def _write_path(self, resource, path, scope):
+        if path is not _MISSING:
+            return path
+        if not is_http(resource, path):
+            return self.path(resource.locator, scope)
 
     def put(self, target, value, options=None, *, scope):
-        resource = self.resource(target, scope=scope)
+        resource, path = self._locate(target, scope)
         config = {**resource.options, **(options or {})}
-        if resource.locator.startswith(("http://", "https://")):
+        path = self._write_path(resource, path, scope)
+        if path is None:
             return self.request("PUT", resource.locator, config, value)
-        write_file(self.path(resource.locator, scope), value, config)
+        write_file(path, value, config)
 
     def delete(self, target, options=None, *, scope):
-        resource = self.resource(target, scope=scope)
-        if resource.locator.startswith(("http://", "https://")):
+        resource, path = self._locate(target, scope)
+        path = self._write_path(resource, path, scope)
+        if path is None:
             config = {**resource.options, **(options or {})}
             return self.request("DELETE", resource.locator, config)
-        path = self.path(resource.locator, scope)
         path.unlink(missing_ok=True)
 
     def post(self, target, value, options=None, *, scope):
-        resource = self.resource(target, scope=scope)
-        if not resource.locator.startswith(("http://", "https://")):
+        resource, path = self._locate(target, scope)
+        if not is_http(resource, path):
             raise TypeError("POST requires an HTTP resource")
         config = {**resource.options, **(options or {})}
         return self.request("POST", resource.locator, config, value)
@@ -146,8 +182,8 @@ class Resources:
             raise ValueError(
                 "Background HTTP requires a locator without a query",
             )
-        resource = self.resource(PathLiteral(path), scope=scope)
-        if not resource.locator.startswith(("http://", "https://")):
+        resource, file = self._locate(PathLiteral(path), scope)
+        if not is_http(resource, file):
             raise TypeError("Background resources currently support HTTP only")
         methods = {"get": "GET", "set": "PUT", "post": "POST",
                    "del": "DELETE"}
@@ -173,31 +209,45 @@ class Resources:
             source_path = target.source_path
             key = source_path or ("code", id(target))
         else:
-            target = self.resource(target, scope=scope)
-            source_path = str(self.path(target.locator, scope)) \
-                if target.locator.startswith("file://") else None
+            target, path = self._locate(target, scope)
+            if path is _MISSING:
+                if (type(target) is Resource and type(target.locator) is str
+                        and getattr(self.path, "__func__", None)
+                        is Resources.path):
+                    path = self.path(target.locator, scope, optional=True)
+                else:
+                    path = self.path(target.locator, scope) \
+                        if target.locator.startswith("file://") else None
+            source_path = str(path) if path is not None else None
             key = source_path or target.locator
         ancestry = scope.meta.get("imports", ())
         if key in ancestry:
             raise RuntimeError(f"circular import: {key}")
-        if key not in self.modules:
+        cached = _local_value(self.modules, key)
+        if cached is _MISSING:
             exports = self.load_module(
                 target, source_path, (*ancestry, key), scope,
             )
             self.modules[key] = target, exports
-        _, exports = self.modules[key]
+            if type(self.modules) is not dict:
+                # A host setter may expose different exports.
+                _, exports = self.modules[key]
+        else:
+            _, exports = cached
         return Scope(parent=exports)
 
     def load_module(self, target, source_path, ancestry, caller):
         self.check_host_thread()
-        code = target if isinstance(target, Code) \
-            else self.get(target, scope=caller)
-        if source_path is None and isinstance(code, str):
-            code = parse(code)
-        if not isinstance(code, Code):
-            raise TypeError("A module must contain SLIP Code")
+        if isinstance(target, Code):
+            code = target
+        else:
+            code = self.get(target, scope=caller)
+            if source_path is None and isinstance(code, str):
+                code = parse(code)
+            elif not isinstance(code, Code):
+                raise TypeError("A module must contain SLIP Code")
         exports = Scope()
-        frame = Scope(parent=self.root_scope, caller=caller)
+        frame = Scope(parent=self.root_scope, caller=caller, _inherit_keys=())
         frame.bindings = exports
         frame.effects = caller.effects
         frame.meta["imports"] = ancestry
@@ -354,7 +404,7 @@ def http_failure(message, url, method, *, status=None, data=None,
     })
 
 
-def read_file(path, config):
+def read_file(path, config, *, resolved=False):
     if path.is_dir():
         return {child.name: child.read_bytes() for child in path.iterdir()
                 if child.is_file()}
@@ -363,7 +413,7 @@ def read_file(path, config):
         return path.read_text(encoding=encoding)
     suffix = path.suffix.lower()
     if suffix == ".slip":
-        return load_code(path)
+        return load_resolved(path) if resolved else load_code(path)
     if suffix in (".yaml", ".yml"):
         return load(path)
     text = path.read_text(encoding="utf-8")

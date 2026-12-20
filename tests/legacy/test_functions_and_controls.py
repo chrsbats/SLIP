@@ -126,7 +126,7 @@ def test_values(source, expected):
                  "hit: fn {p: (Player and OnFire)} ['onfire']; "
                  "p: create Player; hit p", "No matching method",
                  id="006_conjunction_mismatch"),
-    pytest.param("f: fn {x: `int`} [x]; f 1 2", "Expected a piped function",
+    pytest.param("f: fn {x: `int`} [x]; f 1 2", "No matching method",
                  id="006_extra_value_after_fixed_arity_prefix_call"),
     pytest.param("f: fn {x: `int`} [x]; call f #[1, 2]", "No matching method",
                  id="006_too_many_explicit_call_arguments"),

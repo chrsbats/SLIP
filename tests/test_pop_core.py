@@ -5,7 +5,7 @@ import operator
 import pytest
 
 from slip.slip_core import (
-    Code, Generic, Get, Group, Lambda, Parameter, Path, PathLiteral, Pipe,
+    Code, Generic, Get, Group, Lambda, Parameter, Path, PathLiteral,
     Query, Scope, Sig, add, convert, evaluate, execute, invoke, language_scope,
 )
 
@@ -134,18 +134,17 @@ def test_callable_arguments_are_non_greedy_and_nested_calls_are_explicit():
     assert calls == [1]
 
 
-def test_pipe_values_can_be_passed_as_required_arguments():
+def test_grouping_a_pipe_does_not_supply_a_left_input():
     scope = language_scope()
 
     def identity(value):
         return value
 
     scope["identity"] = identity
-    result = execute(Code([
-        [Path(["identity"]), Group([[Path(["add"], "pipe")]])],
-    ]), scope)
-    assert isinstance(result, Pipe)
-    assert result.target is add
+    with pytest.raises(TypeError, match="left input"):
+        execute(Code([
+            [Path(["identity"]), Group([[Path(["add"], "pipe")]])],
+        ]), scope)
 
 
 def test_bare_return_exits_with_none():

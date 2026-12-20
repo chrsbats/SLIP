@@ -1,11 +1,20 @@
-# Warm Python SLIP measurements
+# Warm SLIP measurements
 
 Run from the repository root:
 
 ```bash
-uv run python3 benchmarks/python_overhead.py --samples 7 \
-  --output /tmp/opencode/slip-overhead.json
+uv run python3 -m benchmarks.python_overhead --samples 7 \
+  --output benchmarks/python_overhead.json
+nim c -d:release --overflowChecks:on --boundChecks:on \
+  -o:nim/bin/benchmark nim/tools/benchmark.nim
+nim/bin/benchmark benchmarks/nim_overhead.json
 ```
+
+Use the [Nim build environment](../nim/README.md) for the native run.
+Repeat these commands to replace the current measurements. Supply another
+path for a private comparison. The Python command without `--output` only
+prints its summary. See [native verification](../nim/README.md#verification)
+for the separate reports in `outputs/`.
 
 `python_overhead.slip` and the direct Python functions in `python_overhead.py`
 retain the same algorithms and inputs:
@@ -41,13 +50,16 @@ and smaller inputs, replacement objects and hidden items without stats.
 The release-completion comparison uses a fresh installation of the protected
 v0.2.1 wheel (commit `7913c071d7d156d5a3a4bceeb8ebc8c61a59eca7`) and the
 installed 0.3 wheel, with identical Python/Koine and this same harness/workload.
-Saved reports and measured medians are added after verification. These
+See the archived [frozen run](../archive/benchmarks/python_overhead_03_frozen.json),
+[0.3 run](../archive/benchmarks/python_overhead_03_results.json) and
+[release checks](../archive/benchmarks/release_03_verification.json). These
 microbenchmarks do not establish application command/database latency.
 
 ## Historical evidence
 
-[Earlier measurements](../archive/benchmarks/HISTORY.md) describe prior production
-and isolated-reducer checkpoints. Old JSON and `independent/` reports retain their
+[Earlier Python measurements](../archive/benchmarks/HISTORY.md) and
+[Nim checkpoints](../archive/nim/) describe prior production
+and isolated-reducer checkpoints. Old JSON and [rewrite reports](../archive/independent/) retain their
 original source identifiers; they are not current release acceptance.
 `reducer_resolution.py` remains an isolated Python experiment with its own tests,
 not another SLIP engine or a production performance claim.

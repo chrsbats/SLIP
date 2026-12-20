@@ -170,7 +170,7 @@ def test_live_member_operator_is_read_once_per_iteration():
         runner.root_scope['host'] = Host()
         result = runner.handle_script('''
             total: 0
-            foreach {value} #[1, 2, 3] [total: total host.operation value]
+            foreach {value} #[1, 2, 3] [total: total |host.operation value]
             total
         ''')
         assert result.status == 'ok', result.error_message

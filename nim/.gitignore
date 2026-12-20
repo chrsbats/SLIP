@@ -1,0 +1,15 @@
+nimcache/
+bin/
+src/slip
+tests/test_parser_gate
+tests/test_execution_slice
+tests/test_functions
+tests/test_control_flow
+tests/test_root_library
+tests/test_outcomes
+tests/test_prepared_core
+tests/test_workloads
+tests/test_paths
+tests/test_fastpaths
+tests/test_supplied_arguments
+*.exe

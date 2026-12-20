@@ -187,11 +187,13 @@ That is a strength, but it does not mean every problem should be solved that way
 Prefer this order:
 
 1. plain function
-2. closure
+2. closure or `partial` to remember values
 3. scope/prototype composition
-4. only then `run`, `call`, `inject`, `splice`
+4. `wrap` to add behavior around a call, or `call` to pass arguments from data
+5. `run`, `inject` and `splice` when you need to work with code itself
 
-The language gives you these tools so you can solve the hard cases without inventing a second macro language. It does not mean every mechanic should be written that way.
+For example, you can [log calls to a combat rule](03%20SLIP%20Advanced.md#record-calls-with-wrap)
+without editing the rule's signature or generating code.
 
 ## Write Modding Code For First-Read Clarity
 

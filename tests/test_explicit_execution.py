@@ -71,7 +71,7 @@ def test_call_explicitly_invokes_a_groups_callable_result():
 
 @pytest.mark.parametrize('source', ['add', '(add)', 'fn', 'call'])
 def test_missing_arguments_at_call_heads_are_errors(source):
-    with pytest.raises(TypeError, match='Expected at least'):
+    with pytest.raises(TypeError, match='missing .*required positional'):
         core.execute(parse(source), core.language_scope())
 
 
@@ -81,7 +81,7 @@ def test_lazy_argument_providers_also_require_their_declared_inputs():
 
     scope = core.language_scope()
     scope['lazy'] = lazy
-    with pytest.raises(TypeError, match='Expected at least 1 arguments'):
+    with pytest.raises(TypeError, match='missing .*required positional'):
         core.execute(parse('lazy'), scope)
 
 

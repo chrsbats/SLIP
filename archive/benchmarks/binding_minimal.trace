@@ -1,0 +1,766 @@
+bind add 5 1 None core calls 24 isinstance 22 callable 1
+calls {'bind': 1, 'stacks': 3, 'local_names': 1, '__iter__': 3, 'data': 4, '_prepare': 1, '__init__': 1, '__len__': 1, 'convert': 1, 'lexical': 1, 'lookup': 2, 'parent': 1, 'member_value': 1, 'function_target': 1, 'prepare_row': 1, 'call_context': 1}
+checks {'bind': 1, 'local_names': 9, 'lookup': 1, 'convert': 1, 'function_target': 1, 'prepare_row': 9}
+builtins {'isinstance': 22, 'iter': 3, 'len': 5, 'getattr': 6, 'startswith': 1, 'callable': 1, 'get': 2, 'append': 1, 'id': 1}
+bind 1
+  Code.stacks 1
+  local_names 1
+    Code.__iter__ 1
+      Code.data 1
+  _prepare 1
+    Code.__init__ 1
+      Code.__iter__ 1
+        Code.data 1
+      Code.__len__ 1
+    Code.__iter__ 1
+      Code.data 1
+    convert 1
+      lexical 1
+        Scope.lookup 1
+          Scope.parent 1
+          member_value 1
+            Scope.lookup 1
+      function_target 1
+    Code.stacks 2
+    Code.data 1
+    prepare_row 1
+      call_context 1
+
+run add 5 1 6 core calls 6 isinstance 5 callable 1
+calls {'execute': 1, 'stacks': 1, 'evaluate': 1, 'operands': 1, 'add': 1, 'is_list': 1}
+checks {'operands': 4, 'is_list': 1}
+builtins {'pop': 3, 'callable': 1, 'isinstance': 5, 'append': 2}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    operands 1
+    add 1
+      is_list 1
+
+bind 5 + 1 None core calls 24 isinstance 21 callable 2
+calls {'bind': 1, 'stacks': 3, 'local_names': 1, '__iter__': 3, 'data': 4, '_prepare': 1, '__init__': 1, '__len__': 1, 'convert': 1, 'lexical': 1, 'lookup': 2, 'parent': 1, 'member_value': 1, 'function_target': 1, 'target': 1, 'prepare_row': 1}
+checks {'bind': 1, 'local_names': 9, 'lookup': 1, 'convert': 1, 'function_target': 1, 'prepare_row': 8}
+builtins {'isinstance': 21, 'iter': 3, 'len': 5, 'getattr': 5, 'startswith': 1, 'callable': 2, 'get': 1, 'append': 1}
+bind 1
+  Code.stacks 1
+  local_names 1
+    Code.__iter__ 1
+      Code.data 1
+  _prepare 1
+    Code.__init__ 1
+      Code.__iter__ 1
+        Code.data 1
+      Code.__len__ 1
+    Code.__iter__ 1
+      Code.data 1
+    convert 1
+      lexical 1
+        Scope.lookup 1
+          Scope.parent 1
+          member_value 1
+            Scope.lookup 1
+      function_target 1
+        Pipe.target 1
+    Code.stacks 2
+    Code.data 1
+    prepare_row 1
+
+run 5 + 1 6 core calls 6 isinstance 5 callable 2
+calls {'execute': 1, 'stacks': 1, 'evaluate': 1, 'operands': 1, 'add': 1, 'is_list': 1}
+checks {'evaluate': 2, 'operands': 2, 'is_list': 1}
+builtins {'pop': 3, 'callable': 2, 'isinstance': 5, 'append': 1}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    operands 1
+    add 1
+      is_list 1
+
+bind i: i + 1 None core calls 35 isinstance 30 callable 2
+calls {'bind': 1, 'stacks': 3, 'local_names': 1, '__iter__': 3, 'data': 4, '_prepare': 1, '__init__': 4, '__len__': 1, 'convert': 1, 'lexical': 2, 'function_target': 2, 'named_access': 2, 'lookup': 2, 'parent': 1, 'member_value': 1, 'target': 1, 'prepare_row': 1, 'convert_path': 1, 'nested': 1, 'bind_write': 1, 'path_access': 1}
+checks {'bind': 1, 'local_names': 11, 'convert': 2, 'lookup': 1, 'function_target': 1, 'prepare_row': 13, 'convert_path': 1}
+builtins {'isinstance': 30, 'iter': 3, 'len': 9, 'add': 1, 'getattr': 5, 'startswith': 4, 'callable': 2, 'get': 1, 'append': 3}
+bind 1
+  Code.stacks 1
+  local_names 1
+    Code.__iter__ 1
+      Code.data 1
+  _prepare 1
+    Code.__init__ 1
+      Code.__iter__ 1
+        Code.data 1
+      Code.__len__ 1
+    Code.__iter__ 1
+      Code.data 1
+    convert 1
+      lexical 2
+        Scope.lookup 1
+          Scope.parent 1
+          member_value 1
+            Scope.lookup 1
+      function_target 2
+        Pipe.target 1
+      named_access 1
+      __create_fn__.<locals>.__init__ 1
+    Code.stacks 2
+    Code.data 1
+    prepare_row 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+
+run i: i + 1 6 core calls 13 isinstance 7 callable 1
+calls {'execute': 1, 'stacks': 1, 'evaluate': 2, '__call__': 1, 'read_name': 1, 'lookup': 1, 'dereference': 1, 'operands': 1, 'add': 1, 'is_list': 1, 'store': 1, 'bind_name': 1}
+checks {'dereference': 1, 'evaluate': 1, 'operands': 2, 'is_list': 1, 'store': 2}
+builtins {'pop': 4, 'isinstance': 7, 'callable': 1, 'append': 1}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    SetName.__call__ 1
+      evaluate 1
+        read_name 1
+          Scope.lookup 1
+          dereference 1
+        operands 1
+        add 1
+          is_list 1
+      store 1
+        Scope.bind_name 1
+
+define loop-sum Generic core calls 175 isinstance 175 callable 14
+calls {'execute': 1, 'stacks': 7, '__iter__': 10, 'data': 13, 'convert': 8, 'lexical': 11, 'lookup': 10, 'parent': 5, 'member_value': 5, 'function_target': 11, 'prepare_row': 8, 'call_context': 2, 'convert_path': 5, 'nested': 7, '__init__': 25, 'bind_write': 5, 'path_access': 5, 'named_access': 11, 'evaluate': 2, '__call__': 1, 'scope_arguments': 1, 'operands': 1, 'fn': 1, 'resolve_type': 1, 'resolve_spec': 1, '__post_init__': 3, '_symbols': 1, 'local_names': 3, '_prepare': 3, '__len__': 3, 'target': 3, 'store': 1, 'bind_name': 1}
+checks {'lookup': 5, 'convert': 14, 'function_target': 5, 'prepare_row': 79, 'convert_path': 5, 'evaluate': 2, 'operands': 4, 'resolve_spec': 3, '__post_init__': 1, 'local_names': 53, 'store': 4}
+builtins {'iter': 10, 'len': 54, 'startswith': 22, 'isinstance': 175, 'getattr': 20, 'callable': 14, 'id': 2, 'get': 8, 'insert': 2, 'append': 15, 'pop': 5, 'add': 4, 'update': 1, 'setdefault': 1}
+execute 1
+  Code.stacks 1
+  Code.__iter__ 1
+    Code.data 1
+  convert 1
+    lexical 1
+      Scope.lookup 1
+        Scope.parent 1
+        member_value 1
+          Scope.lookup 1
+    function_target 1
+    prepare_row 1
+      call_context 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+  evaluate 1
+    SetName.__call__ 1
+      evaluate 1
+        scope_arguments 1
+          operands 1
+        fn 1
+          resolve_type 1
+            resolve_spec 1
+          __create_fn__.<locals>.__init__ 3
+            Parameter.__post_init__ 1
+            Sig.__post_init__ 1
+            Lambda.__post_init__ 1
+              Code._symbols 1
+              local_names 1
+                Code.__iter__ 1
+                  Code.data 1
+                local_names 2
+                  Code.__iter__ 2
+                    Code.data 2
+              _prepare 1
+                Code.__init__ 1
+                  Code.__iter__ 1
+                    Code.data 1
+                  Code.__len__ 1
+                Code.__iter__ 1
+                  Code.data 1
+                convert 4
+                  lexical 2
+                    Scope.lookup 1
+                      Scope.parent 1
+                      member_value 1
+                        Scope.lookup 1
+                  function_target 2
+                  nested 2
+                    _prepare 2
+                      Code.__init__ 2
+                        Code.__iter__ 2
+                          Code.data 2
+                        Code.__len__ 2
+                      Code.__iter__ 2
+                        Code.data 2
+                      convert 3
+                        lexical 8
+                          Scope.lookup 3
+                            Scope.parent 3
+                            member_value 3
+                              Scope.lookup 3
+                        function_target 8
+                          Pipe.target 3
+                        named_access 5
+                        __create_fn__.<locals>.__init__ 5
+                      Code.stacks 2
+                  __create_fn__.<locals>.__init__ 3
+                  named_access 1
+                Code.stacks 4
+                Code.data 3
+                prepare_row 7
+                  convert_path 4
+                    convert_path.<locals>.nested 4
+                    __create_fn__.<locals>.__init__ 4
+                  bind_write 4
+                    path_access 4
+                      named_access 4
+                    __create_fn__.<locals>.__init__ 4
+                  call_context 1
+      store 1
+        __create_fn__.<locals>.__init__ 1
+        Scope.bind_name 1
+
+define increment Generic core calls 64 isinstance 54 callable 4
+calls {'execute': 1, 'stacks': 3, '__iter__': 4, 'data': 5, 'convert': 2, 'lexical': 3, 'lookup': 4, 'parent': 2, 'member_value': 2, 'function_target': 3, 'prepare_row': 2, 'call_context': 1, 'convert_path': 1, 'nested': 1, '__init__': 8, 'bind_write': 1, 'path_access': 1, 'named_access': 2, 'evaluate': 2, '__call__': 1, 'scope_arguments': 1, 'operands': 1, 'fn': 1, 'resolve_type': 1, 'resolve_spec': 1, '__post_init__': 3, '_symbols': 1, 'local_names': 1, '_prepare': 1, '__len__': 1, 'target': 1, 'store': 1, 'bind_name': 1}
+checks {'lookup': 2, 'convert': 4, 'function_target': 2, 'prepare_row': 22, 'convert_path': 1, 'evaluate': 2, 'operands': 4, 'resolve_spec': 3, '__post_init__': 1, 'local_names': 9, 'store': 4}
+builtins {'iter': 4, 'len': 13, 'startswith': 5, 'isinstance': 54, 'getattr': 7, 'callable': 4, 'id': 1, 'get': 4, 'insert': 1, 'append': 5, 'pop': 5, 'update': 1, 'setdefault': 1}
+execute 1
+  Code.stacks 1
+  Code.__iter__ 1
+    Code.data 1
+  convert 1
+    lexical 1
+      Scope.lookup 1
+        Scope.parent 1
+        member_value 1
+          Scope.lookup 1
+    function_target 1
+    prepare_row 1
+      call_context 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+  evaluate 1
+    SetName.__call__ 1
+      evaluate 1
+        scope_arguments 1
+          operands 1
+        fn 1
+          resolve_type 1
+            resolve_spec 1
+          __create_fn__.<locals>.__init__ 3
+            Parameter.__post_init__ 1
+            Sig.__post_init__ 1
+            Lambda.__post_init__ 1
+              Code._symbols 1
+              local_names 1
+                Code.__iter__ 1
+                  Code.data 1
+              _prepare 1
+                Code.__init__ 1
+                  Code.__iter__ 1
+                    Code.data 1
+                  Code.__len__ 1
+                Code.__iter__ 1
+                  Code.data 1
+                convert 1
+                  lexical 2
+                    Scope.lookup 1
+                      Scope.parent 1
+                      member_value 1
+                        Scope.lookup 1
+                  function_target 2
+                    Pipe.target 1
+                  named_access 1
+                  __create_fn__.<locals>.__init__ 1
+                Code.stacks 2
+                Code.data 1
+                prepare_row 1
+      store 1
+        __create_fn__.<locals>.__init__ 1
+        Scope.bind_name 1
+
+define function-calls Generic core calls 168 isinstance 169 callable 13
+calls {'execute': 1, 'stacks': 7, '__iter__': 10, 'data': 13, 'convert': 8, 'lexical': 10, 'lookup': 9, 'parent': 4, 'member_value': 4, 'function_target': 10, 'prepare_row': 8, 'call_context': 3, 'convert_path': 5, 'nested': 7, '__init__': 24, 'bind_write': 5, 'path_access': 5, 'named_access': 10, 'evaluate': 2, '__call__': 1, 'scope_arguments': 1, 'operands': 1, 'fn': 1, 'resolve_type': 1, 'resolve_spec': 1, '__post_init__': 3, '_symbols': 1, 'local_names': 3, '_prepare': 3, '__len__': 3, 'target': 2, 'store': 1, 'bind_name': 1}
+checks {'lookup': 4, 'convert': 13, 'function_target': 5, 'prepare_row': 78, 'convert_path': 5, 'evaluate': 2, 'operands': 4, 'resolve_spec': 3, '__post_init__': 1, 'local_names': 50, 'store': 4}
+builtins {'iter': 10, 'len': 53, 'startswith': 20, 'isinstance': 169, 'getattr': 20, 'callable': 13, 'id': 2, 'get': 8, 'insert': 3, 'append': 15, 'pop': 5, 'add': 4, 'update': 1, 'setdefault': 1}
+execute 1
+  Code.stacks 1
+  Code.__iter__ 1
+    Code.data 1
+  convert 1
+    lexical 1
+      Scope.lookup 1
+        Scope.parent 1
+        member_value 1
+          Scope.lookup 1
+    function_target 1
+    prepare_row 1
+      call_context 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+  evaluate 1
+    SetName.__call__ 1
+      evaluate 1
+        scope_arguments 1
+          operands 1
+        fn 1
+          resolve_type 1
+            resolve_spec 1
+          __create_fn__.<locals>.__init__ 3
+            Parameter.__post_init__ 1
+            Sig.__post_init__ 1
+            Lambda.__post_init__ 1
+              Code._symbols 1
+              local_names 1
+                Code.__iter__ 1
+                  Code.data 1
+                local_names 2
+                  Code.__iter__ 2
+                    Code.data 2
+              _prepare 1
+                Code.__init__ 1
+                  Code.__iter__ 1
+                    Code.data 1
+                  Code.__len__ 1
+                Code.__iter__ 1
+                  Code.data 1
+                convert 4
+                  lexical 2
+                    Scope.lookup 1
+                      Scope.parent 1
+                      member_value 1
+                        Scope.lookup 1
+                  function_target 2
+                  nested 2
+                    _prepare 2
+                      Code.__init__ 2
+                        Code.__iter__ 2
+                          Code.data 2
+                        Code.__len__ 2
+                      Code.__iter__ 2
+                        Code.data 2
+                      convert 3
+                        lexical 7
+                          Scope.lookup 3
+                            Scope.parent 2
+                            member_value 2
+                              Scope.lookup 2
+                        function_target 7
+                          Pipe.target 2
+                        named_access 4
+                        __create_fn__.<locals>.__init__ 4
+                      Code.stacks 2
+                  __create_fn__.<locals>.__init__ 3
+                  named_access 1
+                Code.stacks 4
+                Code.data 3
+                prepare_row 7
+                  call_context 2
+                  convert_path 4
+                    convert_path.<locals>.nested 4
+                    __create_fn__.<locals>.__init__ 4
+                  bind_write 4
+                    path_access 4
+                      named_access 4
+                    __create_fn__.<locals>.__init__ 4
+      store 1
+        __create_fn__.<locals>.__init__ 1
+        Scope.bind_name 1
+
+define traverse-objects Generic core calls 222 isinstance 210 callable 13
+calls {'execute': 1, 'stacks': 11, '__iter__': 16, 'data': 21, 'convert': 11, 'lexical': 10, 'lookup': 10, 'parent': 5, 'member_value': 5, 'function_target': 10, 'prepare_row': 11, 'call_context': 3, 'convert_path': 7, 'nested': 11, '__init__': 32, 'bind_write': 5, 'path_access': 7, 'named_access': 12, 'evaluate': 2, '__call__': 1, 'scope_arguments': 1, 'operands': 1, 'fn': 1, 'resolve_type': 1, 'resolve_spec': 1, '__post_init__': 3, '_symbols': 1, 'local_names': 5, '_prepare': 5, '__len__': 5, 'binding_names': 1, '<genexpr>': 2, 'target': 2, 'store': 1, 'bind_name': 1}
+checks {'lookup': 5, 'convert': 14, 'function_target': 5, 'prepare_row': 96, 'convert_path': 10, 'evaluate': 2, 'operands': 4, 'resolve_spec': 3, '__post_init__': 1, 'local_names': 65, 'binding_names': 1, 'store': 4}
+builtins {'iter': 16, 'len': 68, 'startswith': 22, 'isinstance': 210, 'getattr': 27, 'callable': 13, 'id': 3, 'get': 10, 'insert': 3, 'append': 27, 'pop': 5, 'add': 4, 'update': 2, 'copy': 1, 'setdefault': 1}
+execute 1
+  Code.stacks 1
+  Code.__iter__ 1
+    Code.data 1
+  convert 1
+    lexical 1
+      Scope.lookup 1
+        Scope.parent 1
+        member_value 1
+          Scope.lookup 1
+    function_target 1
+    prepare_row 1
+      call_context 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+  evaluate 1
+    SetName.__call__ 1
+      evaluate 1
+        scope_arguments 1
+          operands 1
+        fn 1
+          resolve_type 1
+            resolve_spec 1
+          __create_fn__.<locals>.__init__ 3
+            Parameter.__post_init__ 1
+            Sig.__post_init__ 1
+            Lambda.__post_init__ 1
+              Code._symbols 1
+              local_names 1
+                Code.__iter__ 1
+                  Code.data 1
+                local_names 1
+                  Code.__iter__ 1
+                    Code.data 1
+                  local_names 2
+                    Code.__iter__ 2
+                      Code.data 2
+              _prepare 1
+                Code.__init__ 1
+                  Code.__iter__ 1
+                    Code.data 1
+                  Code.__len__ 1
+                Code.__iter__ 1
+                  Code.data 1
+                convert 4
+                  lexical 2
+                    Scope.lookup 1
+                      Scope.parent 1
+                      member_value 1
+                        Scope.lookup 1
+                  function_target 2
+                  binding_names 1
+                    binding_names.<locals>.<genexpr> 2
+                  named_access 1
+                  __create_fn__.<locals>.__init__ 3
+                  nested 2
+                    _prepare 2
+                      Code.__init__ 2
+                        Code.__iter__ 2
+                          Code.data 2
+                        Code.__len__ 2
+                      Code.__iter__ 2
+                        Code.data 2
+                      convert 3
+                        lexical 3
+                          Scope.lookup 1
+                            Scope.parent 1
+                            member_value 1
+                              Scope.lookup 1
+                        function_target 3
+                        nested 2
+                          _prepare 2
+                            Code.__init__ 2
+                              Code.__iter__ 2
+                                Code.data 2
+                              Code.__len__ 2
+                            Code.__iter__ 2
+                              Code.data 2
+                            convert 3
+                              lexical 4
+                                Scope.lookup 2
+                                  Scope.parent 2
+                                  member_value 2
+                                    Scope.lookup 2
+                              function_target 4
+                                Pipe.target 2
+                              named_access 2
+                              __create_fn__.<locals>.__init__ 2
+                            Code.stacks 2
+                        __create_fn__.<locals>.__init__ 4
+                        named_access 2
+                      Code.stacks 2
+                    local_names 1
+                      Code.__iter__ 1
+                        Code.data 1
+                Code.stacks 6
+                Code.data 5
+                prepare_row 10
+                  convert_path 6
+                    convert_path.<locals>.nested 6
+                    __create_fn__.<locals>.__init__ 6
+                  path_access 2
+                    named_access 2
+                  __create_fn__.<locals>.__init__ 2
+                  bind_write 4
+                    path_access 4
+                      named_access 4
+                    __create_fn__.<locals>.__init__ 4
+                  call_context 2
+      store 1
+        __create_fn__.<locals>.__init__ 1
+        Scope.bind_name 1
+
+bind increment 5 None core calls 21 isinstance 16 callable 1
+calls {'bind': 1, 'stacks': 3, 'local_names': 1, '__iter__': 3, 'data': 4, '_prepare': 1, '__init__': 1, '__len__': 1, 'convert': 1, 'lexical': 1, 'lookup': 1, 'function_target': 1, 'prepare_row': 1, 'call_context': 1}
+checks {'bind': 1, 'local_names': 6, 'convert': 1, 'function_target': 1, 'prepare_row': 7}
+builtins {'isinstance': 16, 'iter': 3, 'len': 5, 'getattr': 5, 'startswith': 1, 'callable': 1, 'get': 1, 'append': 1, 'insert': 1}
+bind 1
+  Code.stacks 1
+  local_names 1
+    Code.__iter__ 1
+      Code.data 1
+  _prepare 1
+    Code.__init__ 1
+      Code.__iter__ 1
+        Code.data 1
+      Code.__len__ 1
+    Code.__iter__ 1
+      Code.data 1
+    convert 1
+      lexical 1
+        Scope.lookup 1
+      function_target 1
+    Code.stacks 2
+    Code.data 1
+    prepare_row 1
+      call_context 1
+
+run increment 5 6 core calls 21 isinstance 10 callable 2
+calls {'execute': 2, 'stacks': 2, 'evaluate': 2, 'scope_arguments': 1, 'operands': 2, '__call__': 1, 'match': 1, 'accepts': 1, 'frame': 1, '__init__': 1, '_inherit': 1, 'run': 1, 'read_name': 1, 'lookup': 1, 'dereference': 1, 'add': 1, 'is_list': 1}
+checks {'evaluate': 3, 'operands': 4, '__init__': 1, 'dereference': 1, 'is_list': 1}
+builtins {'pop': 6, 'callable': 2, 'isinstance': 10, 'append': 3, 'len': 4, 'id': 1, 'get': 2}
+execute 1
+  Code.stacks 1
+  evaluate 1
+    scope_arguments 1
+      operands 1
+    Generic.__call__ 1
+      Sig.match 1
+        Sig.accepts 1
+      Sig.frame 1
+        Scope.__init__ 1
+          Scope._inherit 1
+      Lambda.run 1
+        execute 1
+          Code.stacks 1
+          evaluate 1
+            read_name 1
+              Scope.lookup 1
+              dereference 1
+            operands 1
+            add 1
+              is_list 1
+
+bind before: [5 op 1]; foreach {op} ops [none]; do before None core calls 102 isinstance 91 callable 7
+calls {'bind': 1, 'stacks': 7, 'local_names': 3, '__iter__': 9, 'data': 12, '_prepare': 3, '__init__': 11, '__len__': 3, 'convert': 5, 'nested': 3, 'lexical': 5, 'lookup': 8, 'function_target': 5, 'target': 1, 'parent': 4, 'member_value': 4, 'binding_names': 1, '<genexpr>': 2, 'named_access': 3, 'prepare_row': 5, 'reader': 1, 'convert_path': 1, 'bind_write': 1, 'path_access': 1, 'call_context': 2, 'bind_context': 1}
+checks {'bind': 1, 'local_names': 35, 'convert': 7, 'function_target': 3, 'lookup': 4, 'binding_names': 1, 'prepare_row': 39, 'convert_path': 1}
+builtins {'isinstance': 91, 'iter': 9, 'len': 27, 'add': 1, 'getattr': 19, 'startswith': 8, 'callable': 7, 'get': 5, 'append': 5, 'update': 1, 'id': 2, 'insert': 2, 'values': 1}
+bind 1
+  Code.stacks 1
+  local_names 1
+    Code.__iter__ 1
+      Code.data 1
+    local_names 2
+      Code.__iter__ 2
+        Code.data 2
+  _prepare 1
+    Code.__init__ 1
+      Code.__iter__ 1
+        Code.data 1
+      Code.__len__ 1
+    Code.__iter__ 1
+      Code.data 1
+    convert 3
+      nested 2
+        _prepare 2
+          Code.__init__ 2
+            Code.__iter__ 2
+              Code.data 2
+            Code.__len__ 2
+          Code.__iter__ 2
+            Code.data 2
+          convert 2
+            lexical 1
+              Scope.lookup 1
+            function_target 1
+              Pipe.target 1
+          Code.stacks 2
+      __create_fn__.<locals>.__init__ 4
+      lexical 4
+        Scope.lookup 3
+          Scope.parent 2
+          member_value 2
+            Scope.lookup 2
+              Scope.parent 2
+              member_value 2
+                Scope.lookup 2
+      function_target 4
+      binding_names 1
+        binding_names.<locals>.<genexpr> 2
+      named_access 2
+    Code.stacks 4
+    Code.data 3
+    prepare_row 5
+      Pipe.__init__ 1
+        Pipe.reader 1
+          __create_fn__.<locals>.__init__ 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+      call_context 2
+        bind_context 1
+
+run before: [5 op 1]; foreach {op} ops [none]; do before 4 core calls 45 isinstance 27 callable 4
+calls {'execute': 3, 'stacks': 4, 'evaluate': 6, '__call__': 1, 'literal': 2, 'store': 1, 'bind_name': 2, 'scope_arguments': 2, 'operands': 3, 'read_name': 2, 'lookup': 2, 'dereference': 3, 'bind': 1, 'do': 1, 'captured_value': 1, 'root': 1, 'parent': 3, '_local_value': 1, 'invoke': 1, 'target': 1, 'call_context': 1, 'bind_context': 1, '__init__': 2}
+checks {'store': 2, 'evaluate': 7, 'operands': 10, 'dereference': 3, 'root': 3, 'captured_value': 1, 'invoke': 1}
+builtins {'pop': 14, '__new__': 2, 'isinstance': 27, 'callable': 4, 'append': 5, 'len': 1, 'get': 2, 'getattr': 2, 'id': 1, 'values': 1, 'sub': 1}
+execute 1
+  Code.stacks 1
+  evaluate 3
+    SetName.__call__ 1
+      evaluate 1
+        Code.literal 1
+      store 1
+        Scope.bind_name 1
+    scope_arguments 2
+      operands 2
+        read_name 2
+          Scope.lookup 2
+          dereference 2
+        Code.literal 1
+    foreach 1
+      bind 1
+        Code.stacks 1
+      Scope.bind_name 1
+      execute 1
+        Code.stacks 1
+        evaluate 1
+    do 1
+      execute 1
+        Code.stacks 1
+        evaluate 1
+          captured_value 1
+            Scope.root 1
+              Scope.parent 3
+            _local_value 1
+            dereference 1
+          invoke 1
+            Pipe.target 1
+            call_context 1
+              bind_context 1
+            operands 1
+      __create_fn__.<locals>.__init__ 2
+
+op unused signature inspections: 0
+bind before: [5 |op 1]; foreach {op} ops [none]; do before None core calls 103 isinstance 91 callable 7
+calls {'bind': 1, 'stacks': 7, 'local_names': 3, '__iter__': 9, 'data': 12, '_prepare': 3, '__init__': 12, '__len__': 3, 'convert': 5, 'nested': 3, 'lexical': 5, 'lookup': 8, 'function_target': 5, 'reader': 2, 'parent': 4, 'member_value': 4, 'binding_names': 1, '<genexpr>': 2, 'named_access': 3, 'prepare_row': 5, 'target': 1, 'convert_path': 1, 'bind_write': 1, 'path_access': 1, 'call_context': 2}
+checks {'bind': 1, 'local_names': 35, 'convert': 7, 'function_target': 3, 'lookup': 4, 'binding_names': 1, 'prepare_row': 39, 'convert_path': 1}
+builtins {'isinstance': 91, 'iter': 9, 'len': 27, 'add': 1, 'getattr': 18, 'startswith': 8, 'callable': 7, 'get': 5, 'append': 5, 'update': 1, 'id': 2, 'insert': 2}
+bind 1
+  Code.stacks 1
+  local_names 1
+    Code.__iter__ 1
+      Code.data 1
+    local_names 2
+      Code.__iter__ 2
+        Code.data 2
+  _prepare 1
+    Code.__init__ 1
+      Code.__iter__ 1
+        Code.data 1
+      Code.__len__ 1
+    Code.__iter__ 1
+      Code.data 1
+    convert 3
+      nested 2
+        _prepare 2
+          Code.__init__ 2
+            Code.__iter__ 2
+              Code.data 2
+            Code.__len__ 2
+          Code.__iter__ 2
+            Code.data 2
+          convert 2
+            lexical 1
+              Scope.lookup 1
+            function_target 1
+            Pipe.__init__ 1
+              Pipe.reader 1
+          Code.stacks 2
+      __create_fn__.<locals>.__init__ 4
+      lexical 4
+        Scope.lookup 3
+          Scope.parent 2
+          member_value 2
+            Scope.lookup 2
+              Scope.parent 2
+              member_value 2
+                Scope.lookup 2
+      function_target 4
+      binding_names 1
+        binding_names.<locals>.<genexpr> 2
+      named_access 2
+    Code.stacks 4
+    Code.data 3
+    prepare_row 5
+      Pipe.target 1
+      Pipe.__init__ 1
+        Pipe.reader 1
+          __create_fn__.<locals>.__init__ 1
+      convert_path 1
+        convert_path.<locals>.nested 1
+        __create_fn__.<locals>.__init__ 1
+      bind_write 1
+        path_access 1
+          named_access 1
+        __create_fn__.<locals>.__init__ 1
+      call_context 2
+
+run before: [5 |op 1]; foreach {op} ops [none]; do before 4 core calls 44 isinstance 27 callable 4
+calls {'execute': 3, 'stacks': 4, 'evaluate': 6, '__call__': 1, 'literal': 2, 'store': 1, 'bind_name': 2, 'scope_arguments': 2, 'operands': 3, 'read_name': 2, 'lookup': 2, 'dereference': 3, 'bind': 1, 'do': 1, 'captured_value': 1, 'root': 1, 'parent': 3, '_local_value': 1, 'invoke': 1, 'target': 1, 'call_context': 1, '__init__': 2}
+checks {'store': 2, 'evaluate': 7, 'operands': 10, 'dereference': 3, 'root': 3, 'captured_value': 1, 'invoke': 1}
+builtins {'pop': 14, '__new__': 2, 'isinstance': 27, 'callable': 4, 'append': 5, 'len': 1, 'get': 2, 'getattr': 1, 'id': 1, 'sub': 1}
+execute 1
+  Code.stacks 1
+  evaluate 3
+    SetName.__call__ 1
+      evaluate 1
+        Code.literal 1
+      store 1
+        Scope.bind_name 1
+    scope_arguments 2
+      operands 2
+        read_name 2
+          Scope.lookup 2
+          dereference 2
+        Code.literal 1
+    foreach 1
+      bind 1
+        Code.stacks 1
+      Scope.bind_name 1
+      execute 1
+        Code.stacks 1
+        evaluate 1
+    do 1
+      execute 1
+        Code.stacks 1
+        evaluate 1
+          captured_value 1
+            Scope.root 1
+              Scope.parent 3
+            _local_value 1
+            dereference 1
+          invoke 1
+            Pipe.target 1
+            call_context 1
+            operands 1
+      __create_fn__.<locals>.__init__ 2
+
+|op unused signature inspections: 0

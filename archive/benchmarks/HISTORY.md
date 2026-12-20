@@ -1,14 +1,14 @@
 # Historical Python interpreter measurements
 
 These are earlier measured checkpoints, including superseded execution designs.
-Their reports remain under `benchmarks/`. They do not describe the current 0.3
-runtime. Use `benchmarks/README.md` for the delivered harness and current comparison.
+The original reports are kept here alongside the [execution traces](execution_minimal.md).
+Use the [current benchmark commands](../../benchmarks/README.md) for new results.
 
 Run from the repository root:
 
 ```bash
 uv run python3 benchmarks/python_overhead.py --samples 7 \
-  --output /tmp/slip-overhead.json
+  --output benchmarks/python_overhead.json
 ```
 
 The paired implementations are in `python_overhead.slip` and
@@ -201,7 +201,7 @@ actual command/visibility/database path and its latency budget remain unmeasured
 
 ```bash
 uv run python3 benchmarks/reducer_resolution.py --samples 7 \
-  --output benchmarks/reducer_resolution_results.json
+  --output benchmarks/reducer_resolution.json
 ```
 
 `reducer_resolution.py` tests the proposed callable/accessor execution model with

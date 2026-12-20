@@ -49,11 +49,14 @@ Important mental model:
 - `{...}` is a sig literal used for parameter declarations and other metadata-like binding patterns
 - statements are separated by newlines or `;`
 - commas separate list, dict, and signature items, not calls or statements
-- a function used as a call head is called; missing arguments are errors
+- ordinary calls take all operands through the end of the group or up to a pipe;
+  the callee checks the supplied arguments after evaluation
 - function arguments stay values at every arity: `f time` passes the function,
   while `f (time)` passes its result
-- bare callable inputs before explicit `|` stay values: `time |format` passes the
+- bare callable inputs before explicit `|` or bound infix aliases stay values: `time |format` passes the
   function, while `(time) |format` passes its result
+- operators need a left input. Write `mul 2 3` or `2 * 3`, not `* 2 3`.
+  Pass `mul`, not `*`, to `f: fn {op} [1 |op 2]`. A live value never regroups a call.
 
 Examples:
 
@@ -75,7 +78,19 @@ add 10 20
 players |map (fn {player} [player.name])
 ```
 
-Do not reach for `call`, `run`, `inject`, or `splice` unless the target truly needs to be dynamic.
+Use `call` when the target is selected at runtime or the arguments arrive
+as data. An ordinary call passes a list or dictionary as one value. Only
+`call` unpacks it, filling positional parameters first, then matching names.
+
+```slip
+hit: fn {damage, hp} [hp - damage]
+call hit #[3, 10]
+-- => 7
+call hit #{hp: 10, damage: 3}
+-- => 7
+call hit #[3] #{hp: 10}
+-- => 7
+```
 
 ## 4. Paths are central
 
@@ -173,6 +188,35 @@ apply-damage: fn {state, target-id, amount} [
     state.hp[target-id]
 ]
 ```
+
+### Adapting an existing function
+
+Use `partial` to save leading arguments. Use `wrap` to add behavior around
+a call. Its handler receives a fresh positional list and named dictionary
+before the target binds parameters. Forward both with `call target args names`
+so each overload can match names in its own order if a guard fails.
+
+```slip
+trace: fn {target} [
+    wrap target (fn {args, names} [
+        emit 'audit' #[args, names]
+        call target args names
+    ])
+]
+
+hit: fn {damage, hp} [hp - damage]
+trap: partial hit 3
+logged-trap: trace trap
+logged-trap 10
+-- => 7
+call logged-trap #{hp: 10}
+-- => 7
+```
+
+The first call gives `trace`'s handler `#[10]` and `#{}`. The second gives
+it `#[]` and `#{hp: 10}`. In both cases `trap` supplies the saved `3`.
+Don't rebuild arguments from `current-scope` or edit a Sig to forward a
+call. Reserve signature reflection for inspecting or changing an interface.
 
 ## 8. Dispatch rules to follow
 
@@ -332,6 +376,11 @@ Patterns:
 - top-level exposed host methods in `kebab-case`
 - gateway functions like `host-object 'id:player-1'` and `host-data 'id:player-1'`
 
+Native dict/list and Etcher RD/RL values retain their objects and references.
+Replacing a parent member does not retarget an already saved child reference.
+Scopes are mappings with metadata, recognized for typing/dispatch whether native
+or persistent, including nested values. No per-child hydration is required.
+
 For embedded applications, prefer a long-lived `ScriptRunner` that preloads SLIP functions once and then calls into that environment repeatedly.
 
 Default embedded pattern:
@@ -362,11 +411,13 @@ Prefer a narrow gateway over exposing a large host graph directly.
 
 ## 13. `as-slip` for typed rehydration
 
-When host or database data is plain dict/list/scalar data but should become a typed SLIP object, use `as-slip`.
+`as-slip` validates Scope metadata and resolves the selected object's named
+prototype. It retains the original dict/list/RD/RL; it does not copy or walk the
+data graph. Nested mappings with Scope metadata are recognized when used.
 
 Current contract:
 
-- looks for `__slip__`
+- recognizes runtime Scope `meta` fields or stored `__slip__` metadata
 - version 1 supports `scope`
 - optional `prototype` is resolved by name
 - unknown prototype names create and reuse a generated prototype in the current runner
@@ -390,7 +441,8 @@ obj: as-slip (host-data 'id:player-1')
 describe obj
 ```
 
-Prefer `as-slip` over magical implicit promotion.
+Scope typing and dispatch follow metadata, not Python class identity or gateway
+choice. `as-slip` is an explicit validation point, not a required conversion step.
 
 When the data comes from the host persistence boundary, prefer:
 
@@ -441,7 +493,7 @@ Use:
 - `run-with` to execute code against a target scope
 - `inject` to insert one value into code
 - `splice` to insert many values or statements
-- `call` for runtime-selected targets
+- `call` for runtime-selected targets or arguments supplied as data
 
 `call` always invokes; omitted args mean zero args. Construct paths with `to-path`.
 `(inject function)` inserts a callable value; group a call explicitly when its
@@ -450,7 +502,7 @@ result is wanted, such as `(inject (add 1 2))`.
 Prefer the smallest powerful tool:
 
 - closure before metaprogramming
-- static call before `call`
+- ordinary calls when the target and arguments are written directly
 - ordinary module composition before runtime code assembly
 
 ## 16. Style defaults
@@ -472,13 +524,14 @@ Important defaults:
 Avoid these:
 
 - assuming operator precedence exists
-- overusing `run` or `call`
+- using `run-with` to pass named arguments (`run-with` executes Code in a scope)
 - explaining dispatch in a way that is more complicated than the current contract
 - mutating imported modules instead of shadowing locally
 - using complex metaprogramming when closures or functions are enough
 - forgetting that `[...]` is code, not an eager list literal
 - forgetting that `#{...}` and `#[...]` are data constructors while `dict [...]` and `list [...]` are function forms
-- treating plain dicts as typed scopes without `as-slip`
+- expecting unmarked dicts to have Scope typing, or requiring `as-slip` for
+  metadata-bearing Scopes that are already directly usable
 - calling async host operations directly instead of explicitly submitting I/O
 
 ## 18. Good defaults checklist
@@ -490,6 +543,6 @@ When asked to write SLIP, prefer this order of thought:
 3. Can this be expressed as a path/query/update directly?
 4. Can I solve this with local rebinding instead of patching shared state?
 5. Do I really need dynamic code or runtime-selected paths?
-6. If data came from a host/db, should it stay plain data or be explicitly rehydrated with `as-slip`?
+6. Does host/db data carry Scope metadata, and which environment resolves its prototype?
 
 If you follow those defaults, the generated SLIP will usually match the language well.

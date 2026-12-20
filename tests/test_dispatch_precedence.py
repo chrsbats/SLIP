@@ -1,3 +1,36 @@
+from collections import UserDict
+from collections.abc import Mapping
+from unittest.mock import patch
+
+import pytest
+
+from slip import slip_core as core
+
+
+@pytest.mark.parametrize(('fields', 'expected'), [
+    ({}, 'dict'),
+    ({'meta': {'headers': {}}}, 'dict'),
+    ({'meta': {'parent': None}}, 'fallback'),
+    ({'__slip__': {'type': 'scope'}}, 'fallback'),
+])
+def test_dict_overload_checks_mapping_once_and_excludes_scopes(
+    runner, fields, expected,
+):
+    value = UserDict(fields)
+    runner.root_scope['obj'] = value
+    result = runner.handle_script("""
+        pick: fn {v: dict} ['dict']
+        pick: fn {v} ['fallback']
+    """)
+    assert result.status == 'ok', result.error_message
+    with patch.object(core, 'isinstance', wraps=isinstance,
+                      create=True) as checks:
+        result = runner.handle_script('pick obj')
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
+    assert sum(obj is value and kind is Mapping
+               for (obj, kind), _ in checks.call_args_list) == 1
+
 
 def test_exact_arity_beats_variadic_after_partial(runner):
     src = """

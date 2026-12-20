@@ -1,0 +1,213 @@
+"""Regression examples from the basic interpreter audit."""
+
+import gc
+import operator
+import weakref
+from unittest.mock import patch
+
+import pytest
+
+from slip import slip_core as core, slip_library as library
+from slip.slip_syntax import parse
+
+
+@pytest.mark.parametrize("source, expected", [
+    ("tag#(key: note)", 1),
+    ("obj.x#(key: note)", 2),
+    ("obj.x#(key: note): 3", 3),
+])
+def test_unused_path_options_never_inspect_host_functions(source, expected):
+    class Note:
+        @property
+        def __signature__(self):
+            raise AssertionError("unused metadata was bound")
+
+        def __call__(self):
+            raise AssertionError("unused metadata was executed")
+
+    scope = core.Scope({"note": Note(), "tag": lambda: 1, "obj": {"x": 2}})
+    code = core.bind(parse(source), scope)
+    assert core.execute(code, scope) == expected
+
+
+def test_dispatch_only_ranks_competitors_and_newest_wins_equal_scores():
+    scope = core.language_scope()
+    core.execute(parse("""
+        pick: fn {x: int} ['first']
+        pick: fn {x: string} ['other']
+    """), scope)
+    with patch.object(core, "method_rank", side_effect=AssertionError):
+        assert core.execute(parse("pick 1"), scope) == "first"
+    core.execute(parse("pick: fn {x: int} ['latest']"), scope)
+    assert core.execute(parse("pick 1"), scope) == "latest"
+
+
+def test_saved_parent_writes_stay_with_the_original_marker():
+    scope = core.language_scope()
+    original = {"type": "scope"}
+    obj = scope["obj"] = {"__slip__": original}
+    scope["Base"] = core.make_scope()
+    core.execute(parse("""
+        saved: obj.meta
+        obj.__slip__: #{type: 'scope'}
+        saved.parent: Base
+    """), scope)
+    assert original == {"type": "scope", "prototype": "Base"}
+    assert obj["__slip__"] == {"type": "scope"}
+
+
+def test_validation_reads_the_located_parent_once_and_honors_host_lookup():
+    class Parent(dict):
+        reads = 0
+
+        def get(self, key, default=None):
+            if key == "meta":
+                self.reads += 1
+            return super().get(key, default)
+
+    class Adjusted(core.Scope):
+        def lookup(self, key):
+            return super().lookup(key) + 3
+
+    schema = core.make_scope({"x": core.PathLiteral(core.Path(["int"]))})
+    parent = Parent(meta={"parent": None}, x=4)
+    data = {"meta": {"parent": parent}}
+    scope = core.Scope()
+    assert library.validate(data, schema, scope=scope) == {"x": 4}
+    assert parent.reads == 1
+    adjusted = Adjusted(parent=core.Scope({"x": 4}))
+    assert library.validate(adjusted, schema, scope=scope) == {"x": 7}
+
+
+@pytest.mark.parametrize("argument", ["keep foreach", "foreach |keep"])
+def test_passing_a_binder_does_not_make_other_calls_dynamic(argument):
+    scope = library.library_scope()
+    scope["keep"] = lambda value: value
+    with patch.object(core, "captured_value", side_effect=AssertionError):
+        result = core.execute(parse("""
+            work: fn {} [
+                """ + argument + """
+                i: 0
+                while [i < 10] [i: i + 1]
+                i
+            ]
+            work
+        """), scope)
+    assert result == 10
+
+
+def test_assigned_dynamic_binder_shadows_the_same_names_as_a_plain_call():
+    scope = library.library_scope()
+    scope["target"] = operator.add
+    assert core.execute(parse("""
+        work: fn {each} [
+            ignored: each {target} #[core-function `core-sub`] [none]
+            target 10 3
+        ]
+        work foreach
+    """), scope) == 7
+
+
+@pytest.mark.parametrize("source, expected, stored", [
+    ("players.hp[< 50]", [10], {"hp": 10}),
+    ("players.hp[< 50]: + 1", [11], {"hp": 11}),
+    ("~players.hp[< 50]", 10, {}),
+])
+def test_filter_consumes_the_value_that_passed(source, expected, stored):
+    class Player(dict):
+        reads = 0
+
+        def __getitem__(self, key):
+            if key == "hp":
+                self.reads += 1
+                if self.reads > 1:
+                    return 99
+            return super().__getitem__(key)
+
+    player = Player(hp=10)
+    scope = core.language_scope()
+    scope["players"] = [player]
+    assert core.execute(core.bind(parse(source), scope), scope) == expected
+    assert player.reads == 1 and player == stored
+
+
+def test_bound_code_owns_its_rows_and_reuses_edits_in_one_scope():
+    scope = core.language_scope()
+    scope["op"] = operator.add
+    source = parse("op 10 3")
+    bound = core.bind(source, scope)
+    source[0][-1] = 8
+    row = bound[0]
+    assert row[-1] == 3
+    row[-1] = 4
+    assert core.execute(bound, scope) == 14
+    with patch.object(core, "convert", side_effect=AssertionError):
+        assert core.execute(bound, scope) == 14
+    other = core.Scope({"op": operator.sub})
+    assert core.execute(bound, other) == 6
+    row[-1] = 5
+    assert core.execute(bound, other) == 5
+    assert source[0][-1] == 8
+
+
+def test_edit_does_not_turn_a_live_parameter_into_a_capture():
+    scope = core.Scope({"op": operator.add})
+    code = core.bind(parse("op 10 3"), scope, {"op"})
+    code[0][-1] = 4
+    assert core.execute(code, scope) == 14
+    scope["op"] = operator.sub
+    assert core.execute(code, scope) == 6
+
+
+@pytest.mark.parametrize("factory", [core.make_scope, core.Scope])
+def test_cycles_are_rejected_and_host_mutation_cannot_loop(factory):
+    a, b = factory(), factory()
+    with pytest.raises(ValueError, match="Cyclic"):
+        library.inherit(a, a)
+    library.inherit(a, b)
+    with pytest.raises(ValueError, match="Cyclic"):
+        library.inherit(b, a)
+    assert b["meta"]["parent"] is None
+    b["meta"]["parent"] = a
+    with pytest.raises(ValueError, match="Cyclic"):
+        core.member_value(a, "missing")
+    with pytest.raises(ValueError, match="Cyclic"):
+        core.has_member(a, "missing")
+    with pytest.raises(ValueError, match="Cyclic"):
+        library.is_a(a, factory())
+
+
+def test_live_host_callables_are_not_owned_by_the_signature_cache():
+    scope = core.language_scope()
+    host = scope["host"] = {}
+    code = core.bind(parse("host.op 3"), scope, {"host"})
+    size = len(scope.signatures)
+    refs = []
+    for n in range(100):
+        host["op"] = lambda x, n=n: x + n
+        refs.append(weakref.ref(host["op"]))
+        assert core.execute(code, scope) == 3 + n
+    host.clear()
+    gc.collect()
+    assert not any(r() is not None for r in refs)
+    assert len(scope.signatures) == size
+
+
+def test_callback_context_is_lazy_local_and_tracks_alias_changes():
+    scope = core.Scope()
+    count = [2, 2].count
+    with patch.object(core, "bind_context", wraps=core.bind_context) as bind:
+        assert library.map_values(count, [], scope=scope) == []
+        bind.assert_not_called()
+        assert library.map_values(count, [1, 2, 3], scope=scope) == [0, 2, 0]
+        assert library.filter_values(count, [1, 2, 3], scope=scope) == [2]
+        assert library.reduce_values(operator.add, 0, [1, 2], scope=scope) == 3
+        assert bind.call_count == 3
+
+    def first(value):
+        alias.target = lambda x, *, scope: x + scope["delta"]
+        return value
+
+    scope["delta"] = 10
+    alias = core.Pipe(first)
+    assert library.map_values(alias, [1, 2, 3], scope=scope) == [1, 12, 13]

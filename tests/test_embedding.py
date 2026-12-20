@@ -6,8 +6,70 @@ from collections.abc import MutableMapping
 import pytest
 
 from slip import ScriptRunner, SLIPHost, slip_api_method
-from slip.slip_core import Path as SlipPath, PathLiteral, Scope
+from slip.slip_core import Code, Path as SlipPath, PathLiteral, scope_parent
 from slip.slip_embedding import ExecutionResult
+
+
+def test_command_and_public_module_only_inherit_root_imports(tmp_path):
+    reads = []
+    seen = []
+
+    class Key(str):
+        __hash__ = str.__hash__
+
+        def __eq__(self, other):
+            reads.append(str(self))
+            return super().__eq__(other)
+
+    def capture(*, scope):
+        seen.append((scope.meta['source_dir'], scope.meta['imports']))
+
+    with ScriptRunner(background_io=False) as runner:
+        assert runner.handle_script('1').status == 'ok'
+        runner.source_dir = str(tmp_path)
+        runner.root_scope['capture'] = capture
+        meta = runner.root_scope.meta
+        meta[Key('source_dir')] = 'unused'
+        meta[Key('imports')] = ('outer',)
+        source = tmp_path / 'commands' / 'example.slip'
+        result = runner.handle_script('capture', source_path=source)
+        assert result.status == 'ok', result.error_message
+        assert seen.pop() == (str(source.parent), ('outer',))
+        assert reads == ['imports']
+        reads.clear()
+        module = Code([[capture]])
+        runner.import_public_module(module)
+        assert seen.pop() == (str(tmp_path), ('outer', ('code', id(module))))
+        assert reads == ['imports']
+
+
+def test_overridden_root_context_is_observable_even_when_replaced():
+    reads = []
+    seen = []
+
+    class Metadata(dict):
+        def __getitem__(self, name):
+            if name == 'source_dir':
+                reads.append(name)
+                self['imports'] = ('changed',)
+            return super().__getitem__(name)
+
+    def capture(*, scope):
+        seen.append(scope.meta['imports'])
+
+    with ScriptRunner(background_io=False) as runner:
+        assert runner.handle_script('1').status == 'ok'
+        root = runner.root_scope
+        root.meta = Metadata(root.meta, source_dir='root')
+        root['capture'] = capture
+        assert runner.handle_script('capture').status == 'ok'
+        assert seen.pop() == ('changed',)
+        assert reads == ['source_dir']
+        reads.clear()
+        module = Code([[capture]])
+        runner.import_public_module(module)
+        assert seen.pop() == ('changed', ('code', id(module)))
+        assert reads == ['source_dir', 'source_dir']
 
 
 def test_runner_preloads_definitions_and_reuses_live_values():
@@ -193,7 +255,7 @@ def test_host_gateway_is_exact_live_typed_and_leaves_storage_raw():
         assert stored.status == "ok" and stored.value is raw
         assert type(raw["inventory"]) is list
         assert raw["__slip__"] == {"type": "scope", "prototype": "Character"}
-        assert "__slip__" not in runner.scope["p"]
+        assert runner.scope["p"] is raw
         deleted = runner.handle_script("~p.inventory[.hp > 50]")
         assert deleted.status == "ok", deleted.error_message
         assert raw["inventory"] == [{"hp": 15}]
@@ -299,11 +361,12 @@ def test_comparing_and_concatenating_saved_host_lists_preserves_live_writes():
         """)
         assert result.status == "ok", result.error_message
         assert result.value == [True, False, [7, 2, 3]]
-        assert raw["values"] == [9] and original == [1, 2]
+        assert raw["values"] == [4, 5] and original == [9]
         saved = runner.scope["saved"]
         assert saved == [9] and [9] == saved
         saved.append(8)
-        assert raw["values"] == [9, 8]
+        assert saved is original and original == [9, 8]
+        assert raw["values"] == [4, 5]
 
 
 def test_live_host_list_equality_is_reflexive_for_cycles():
@@ -320,7 +383,8 @@ def test_live_host_list_equality_is_reflexive_for_cycles():
 
 
 def test_concatenated_host_lists_keep_nested_elements_live():
-    raw = {"values": [{"n": 1}]}
+    original = {"n": 1}
+    raw = {"values": [original]}
     with ScriptRunner(host_data=lambda object_id: raw,
                       background_io=False) as runner:
         result = runner.handle_script("""
@@ -338,7 +402,9 @@ def test_concatenated_host_lists_keep_nested_elements_live():
         """)
         assert result.status == "ok", result.error_message
         assert result.value == 2
-        assert raw == {"values": [{"n": 11}]}
+        assert runner.scope['combined'][0] is original
+        assert original == {'n': 8}
+        assert raw == {"values": [{"n": 10}]}
 
 
 def test_rehydration_is_recursive_and_prototypes_are_runner_local():
@@ -359,11 +425,12 @@ def test_rehydration_is_recursive_and_prototypes_are_runner_local():
         assert type(result.value) is dict
         assert type(result.value["people"]) is list
         one, two = result.value["people"]
-        assert isinstance(one, Scope) and isinstance(two, Scope)
-        assert one.parent is two.parent
+        assert type(one) is dict and type(two) is dict
+        assert scope_parent(one, first.scope) is scope_parent(two, first.scope)
         other = second.handle_script(source)
         assert other.status == "ok", other.error_message
-        assert other.value["people"][0].parent is not one.parent
+        assert scope_parent(other.value["people"][0], second.scope) is not \
+            scope_parent(one, first.scope)
         failed = first.handle_script("""
             Invalid: 7
             as-slip #{'__slip__': #{type: 'scope', prototype: 'Invalid'}}
@@ -386,7 +453,7 @@ def test_nested_typed_host_data_stays_live():
             data.children[0]
         """)
         assert result.status == "ok", result.error_message
-        assert isinstance(result.value, Scope) and child["hp"] == 20
+        assert result.value is child and child["hp"] == 20
         child["hp"] = 30
         assert result.value["hp"] == 30
         raw["children"] = [{

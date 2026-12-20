@@ -84,8 +84,8 @@ def test_host_properties_are_live_and_read_only_when_consumed(
 @pytest.mark.parametrize(('expression', 'expected'), [
     ("logical-and false (emit 'unexpected' 1)", False),
     ("logical-or true (emit 'unexpected' 1)", True),
-    ("operation false (emit 'unexpected' 1)", False),
-    ("apply operation false", False),
+    ("false operation (emit 'unexpected' 1)", False),
+    ("apply logical-and false", False),
     ("true and 7", 7),
     ("false or 7", 7),
     ("call logical-and #[true, 7]", 7),
@@ -106,13 +106,16 @@ def test_lazy_logical_helpers_and_stored_aliases(expression, expected):
             runner.root_scope['core-contains']
 
 
-@pytest.mark.parametrize('expression', ['true and op', 'false or op'])
+@pytest.mark.parametrize('expression', [
+    'true and frame.op', 'false or frame.op',
+])
 def test_selected_logical_operands_consume_shadowed_alias_data(expression):
     with ScriptRunner() as runner:
         result = runner.handle_script('''
             op: |core-add
             probe: fn {} [
                 foreach {op} #[true] [none]
+                frame: current-scope
         ''' + expression + ']\nprobe')
         assert result.status == 'ok', result.error_message
         assert result.value is True

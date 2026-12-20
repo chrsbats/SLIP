@@ -16,10 +16,13 @@ from safer_yaml import dumps, loads
 from .slip_core import (
     Code, Collection, Failure, Generic, Get, IString, Lambda, Locator,
     Parameter, Path, PathLiteral, Pipe, Scope, Sig, Template, add, bind,
-    convert_path, dereference, emit, execute, fail, get_path, invoke,
-    is_function, is_list,
-    language_scope, make_dict, make_list, resolve_type, resource_read,
-    run_with, specificity,
+    call_context, convert_path, dereference, emit, execute, fail, get_path,
+    has_member, invoke, is_function, is_list, is_scope, iterate,
+    language_scope, length, local_items, local_keys, make_dict,
+    make_list, make_scope, metadata_changed,
+    member_owner, path_access, resolve_spec, resolve_type, resource_read,
+    run_with, same_scope, scope_chain, scope_metadata, scope_parts,
+    set_scope_parent, specificity,
 )
 
 
@@ -36,14 +39,19 @@ def foreach(sig, data, body, *, scope):
     names = [parameter.name for parameter in sig.parameters]
     body = bind(body, scope, set(names))
     mapping = hasattr(data, "items")
-    entries = data.items() if mapping else data
+    entries = local_items(data) if mapping else data
     for entry in entries:
-        values = entry[:1] if mapping and len(names) == 1 else entry
-        if not mapping and len(names) == 1:
-            values = (entry,)
-        if not is_list(values) or len(values) != len(names):
-            raise TypeError("foreach destructuring requires matching lengths")
-        scope.bindings.update(zip(names, values))
+        if len(names) == 1 and not mapping and type(scope.bindings) is dict:
+            scope.bind_name(names[0], entry)
+        else:
+            values = entry
+            if len(names) == 1:
+                values = entry[:1] if mapping else (entry,)
+            if not is_list(values) or len(values) != len(names):
+                raise TypeError(
+                    "foreach destructuring requires matching lengths",
+                )
+            update(scope.bindings, zip(names, values))
         execute(body, scope)
 
 
@@ -56,19 +64,39 @@ def loop(body, *, scope):
         execute(body, scope)
 
 
+def callback(function, scope):
+    """Keep one call context for this traversal, even for bound builtins."""
+    alias = isinstance(function, Pipe)
+    previous = object()
+
+    def call(args):
+        nonlocal previous, context
+        target = function.target if alias else function
+        if target is not previous:
+            context = call_context(target, scope)
+            previous = target
+        return invoke(target, args, scope, context=context)
+
+    context = None
+    return call
+
+
 def map_values(first, second, *, scope):
     function, data = (first, second) if is_function(first) else (second, first)
-    return [invoke(function, [value], scope) for value in data]
+    call = callback(function, scope)
+    return [call([value]) for value in iterate(data)]
 
 
 def filter_values(first, second, *, scope):
     function, data = (first, second) if is_function(first) else (second, first)
-    return [value for value in data if invoke(function, [value], scope)]
+    call = callback(function, scope)
+    return [value for value in iterate(data) if call([value])]
 
 
 def reduce_values(function, accumulator, data, *, scope):
-    for value in data:
-        accumulator = invoke(function, [accumulator, value], scope)
+    call = callback(function, scope)
+    for value in iterate(data):
+        accumulator = call([accumulator, value])
     return accumulator
 
 
@@ -77,75 +105,86 @@ def range_values(*args):
 
 
 def keys(mapping):
-    return list(mapping.keys())
+    return list(local_keys(mapping))
 
 
 def values(mapping):
-    return list(mapping.values())
+    return [value for _, value in local_items(mapping)]
 
 
 def items(mapping):
-    return [list(pair) for pair in mapping.items()]
+    return [list(pair) for pair in local_items(mapping)]
 
 
 def zip_values(first, second):
-    return [list(pair) for pair in zip(first, second)]
+    return [list(pair) for pair in zip(iterate(first), iterate(second))]
 
 
-def contains(key, container):
-    return key in container
+def sort_values(data):
+    return sorted(iterate(data))
+
+
+def contains(key, container, *, scope=None):
+    return has(container, key, scope=scope)
+
+
+def has(container, key, *, scope=None):
+    return has_member(container, key, scope)
 
 
 def update(target, patch):
-    target.update(patch)
+    try:
+        target.update(patch)
+    finally:
+        metadata_changed(target)
     return target
 
 
-def inherit(obj, prototype):
-    if obj.parent is not None:
-        raise ValueError("Inheritance may only be set once")
-    obj.parent = prototype
+def inherit(obj, prototype, *, scope=None):
+    set_scope_parent(obj, prototype, scope, once=True)
     return obj
 
 
-def is_a(obj, prototype):
-    while isinstance(obj, Scope):
-        if obj is prototype:
-            return True
-        obj = obj.parent
-    return False
+def is_a(obj, prototype, *, scope=None):
+    known = scope_parts(prototype)
+    chain = scope_chain(scope_parts(obj, known), scope, known)
+    return any(same_scope(current, known) for current in chain)
 
 
 def with_values(obj, config, *, scope):
     if isinstance(config, Code):
         run_with(config, obj, scope=scope)
     else:
-        obj.update(config)
+        update(obj, config)
     return obj
 
 
 def create(prototype=None, config=None, *, scope):
-    obj = Scope(parent=prototype)
+    obj = make_scope()
+    set_scope_parent(obj, prototype, scope)
     if config is not None:
         with_values(obj, config, scope=scope)
     return obj
 
 
+_TYPE_NAMES = {
+    int: "int", float: "float", bool: "boolean", str: "string",
+    IString: "i-string", list: "list", Scope: "scope",
+    Code: "code", Sig: "sig", PathLiteral: "path", type(None): "none",
+    bytes: "string", bytearray: "string",
+}
+
+
 def type_of(value):
-    types = {
-        int: "int", float: "float", bool: "boolean", str: "string",
-        IString: "i-string", list: "list", dict: "dict", Scope: "scope",
-        Code: "code", Sig: "sig", PathLiteral: "path", type(None): "none",
-        bytes: "string", bytearray: "string",
-    }
-    name = "function" if is_function(value) else types.get(type(value))
+    name = _TYPE_NAMES.get(type(value))
     if name is None:
-        if is_list(value):
+        if isinstance(value, Mapping):
+            metadata = scope_metadata(value, mapping=True)
+            name = "scope" if metadata is not None else "dict"
+        elif is_function(value):
+            name = "function"
+        elif is_list(value):
             name = "list"
-        elif isinstance(value, Scope):
-            name = "scope"
-        elif isinstance(value, Mapping):
-            name = "dict"
         else:
             raise TypeError(f"Unknown SLIP type: {type(value).__name__}")
     return PathLiteral(Path([name]))
@@ -265,39 +304,77 @@ def replace(source, old, new):
 
 
 def validate(data, schema, *, scope):
-    def normalize(data, schema):
-        if not isinstance(data, Mapping):
-            raise TypeError("validate expects a mapping")
-        chain, current = [], schema
-        while isinstance(current, Scope):
-            chain.append(current)
-            current = current.parent
+    chain = list(scope_chain(scope_parts(schema), scope))
+    if not chain:
+        raise TypeError("validate expects a schema scope")
+    root = scope.root
+    try:
+        prototype = root.lookup("Schema")
+    except KeyError:
+        prototype = None
+    known = None
+    if prototype is not None:
+        known = next((item for item in chain if item[0] is prototype), None)
+        if known is None:
+            known = scope_parts(prototype)
+    if not isinstance(data, Mapping):
+        raise TypeError("validate expects a mapping")
+
+    def nested_schema(spec, field, mapping, native):
+        if known is None:
+            return None
+        if spec is prototype:
+            return list(scope_chain(known, scope, known))
+        if spec is not field:
+            mapping = isinstance(spec, Mapping)
+            native = mapping and isinstance(spec, Scope)
+        if mapping:
+            start = scope_parts(spec, frame=native)
+            parents = list(scope_chain(start, scope, known))
+            if any(same_scope(item, known) for item in parents):
+                return parents
+
+    def normalize(data, chain):
         fields = {}
-        for current in reversed(chain):
-            fields.update(current.bindings)
+        for item in reversed(chain):
+            fields.update(local_items(*item))
         output, errors = {}, []
-        for name, spec in fields.items():
-            marker = spec.get("__marker__") if isinstance(spec, dict) else None
-            if name not in data:
+        receiver = scope_parts(data, frame=isinstance(data, Scope))
+        for name, field in fields.items():
+            mapping = isinstance(field, Mapping)
+            native = mapping and (
+                known[2] if field is prototype else isinstance(field, Scope)
+            )
+            if native:
+                try:
+                    marker = field.lookup("__marker__")
+                except KeyError:
+                    marker = None
+            else:
+                marker = field.get("__marker__") if mapping else None
+            owner = member_owner(receiver, name, scope)
+            if owner is None:
                 if marker == PathLiteral(Path(["default"])):
-                    output[name] = spec["value"]
+                    output[name] = field.lookup("value") if native \
+                        else field["value"]
                 elif marker != PathLiteral(Path(["optional"])):
                     errors.append({"field": name,
                                    "error": "field is required"})
                 continue
-            value = data[name]
+            source, _, frame = owner
+            value = source.lookup(name) if frame else source[name]
+            spec = field
             if marker == PathLiteral(Path(["optional"])):
-                spec = spec["type"]
-            if isinstance(spec, (Path, PathLiteral, Sig)):
-                spec = resolve_type(spec, scope)
-            if isinstance(spec, Scope) and is_a(spec, scope.root["Schema"]):
+                spec = field.lookup("type") if native else field["type"]
+            spec, kind = resolve_spec(spec, scope)
+            parents = nested_schema(spec, field, mapping, native)
+            if parents:
                 if isinstance(value, Mapping):
-                    output[name], nested = normalize(value, spec)
+                    output[name], nested = normalize(value, parents)
                     errors.extend(nested)
                 else:
                     errors.append({"field": name, "error": "expected mapping"})
-            elif (isinstance(spec, (PathLiteral, Sig))
-                  and specificity(value, spec) is None):
+            elif kind and specificity(value, spec, scope, kind=kind) is None:
                 expected = to_str(spec)
                 actual = to_str(type_of(value))
                 errors.append({"field": name,
@@ -307,9 +384,7 @@ def validate(data, schema, *, scope):
                 output[name] = value
         return output, errors
 
-    if not isinstance(schema, Scope):
-        raise TypeError("validate expects a schema scope")
-    output, errors = normalize(data, schema)
+    output, errors = normalize(data, chain)
     if errors:
         fail(PathLiteral(Path(["invalid"])), errors)
     return output
@@ -322,13 +397,16 @@ def reference(path, *, scope):
     if not isinstance(path, Path) or path.mode != "get":
         raise TypeError("ref expects a get-path")
     path = convert_path(path, scope, None)
+    if path.keys and isinstance(path.keys[0], Locator):
+        def access(frame):
+            return resource_read(path, scope.root.lookup("get"), frame)
+    else:
+        access = path_access(path)
 
     def read(caller):
         frame = Scope(parent=scope, caller=caller)
         frame.effects = caller.effects
-        if path.keys and isinstance(path.keys[0], Locator):
-            return resource_read(path, scope.root["get"], frame)
-        return get_path(path.keys, frame)
+        return access(frame)
 
     return Get(read)
 
@@ -388,7 +466,7 @@ def test_function(function, *, scope):
 
     def value(spec):
         if isinstance(spec, Path):
-            return get_path(convert_path(spec, scope, None).keys, scope)
+            return get_path(convert_path(spec, scope, None), scope)
         if isinstance(spec, Code):
             return execute(spec, scope)
         return spec
@@ -440,10 +518,37 @@ def test_all(target=None, *, scope):
 
 
 def function_value(path, *, scope):
-    value = get_path(convert_path(path.path, scope, None).keys, scope)
+    value = get_path(convert_path(path.path, scope, None), scope)
     if not is_function(value):
         raise TypeError("Expected a function path")
     return value
+
+
+def wrap(target, handler, bound=None):
+    if not is_function(handler):
+        raise TypeError("wrap expects a callable handler")
+    if bound is not None and not is_list(bound):
+        raise TypeError("wrap prefix requires a list")
+    methods = target.methods if isinstance(target, Generic) else (
+        [target] if isinstance(target, Lambda) else []
+    )
+    if not bound:
+        return Generic([], handler=handler, interface=list(methods))
+    remaining = []
+    for method in methods:
+        description = sig(method.sig)
+        count = min(len(bound), len(description.parameters))
+        if count < len(bound) and not description.rest:
+            continue
+        prefix = Sig(description.parameters[:count])
+        if prefix.match(bound[:count], method.definition_scope) is None:
+            continue
+        description.parameters = description.parameters[count:]
+        description.where = None
+        projected = copy.copy(method)
+        projected.sig = description
+        remaining.append(projected)
+    return Generic([], handler=handler, interface=remaining)
 
 
 def get_sig(function, *, scope=None):
@@ -462,15 +567,18 @@ def public(function, *, scope):
         function = function_value(function, scope=scope)
     if not isinstance(function, (Lambda, Generic)):
         raise TypeError("public expects a SLIP function")
-    methods = function.methods if isinstance(function, Generic) else [function]
-    result = Generic(list(methods), dict(function.meta))
+    if isinstance(function, Generic):
+        result = Generic(list(function.implementations), dict(function.meta),
+                         function.handler, list(function.interface))
+    else:
+        result = Generic([function], dict(function.meta))
     result.meta["public"] = True
     return result
 
 
 def sig(value):
     def annotation(value):
-        if isinstance(value, Scope):
+        if is_scope(value):
             return value
         return sig(value) if isinstance(value, Sig) else copy.deepcopy(value)
 
@@ -482,7 +590,8 @@ def sig(value):
             annotation(value.return_annotation), value.logic,
             [annotation(item) for item in value.types])
     return Sig([
-        Parameter(item["name"], item.get("type"), "type" in item)
+        Parameter(item["name"], annotation(item["type"])
+                  if "type" in item else None, "type" in item)
         for item in value["parameters"]
     ], value.get("rest"), value.get("where"),
         value.get("return-annotation", value.get("return_annotation")))
@@ -545,9 +654,10 @@ def library_scope():
         "add": add, "extract-simple-param": extract_simple_param,
         "foreach": foreach, "loop": loop, "map": map_values,
         "filter": filter_values, "reduce": reduce_values,
-        "range": range_values, "sort": sorted, "reverse": lambda x: x[::-1],
+        "range": range_values, "sort": sort_values,
+        "reverse": lambda x: x[::-1],
         "zip": zip_values, "keys": keys, "values": values, "items": items,
-        "has": operator.contains, "core-has": operator.contains,
+        "has": has, "core-has": has,
         "contains": contains, "core-contains": contains,
         "in": Pipe(contains), "update": update,
         "copy": copy.copy, "clone": copy.deepcopy,
@@ -558,7 +668,7 @@ def library_scope():
         "validate": validate, "ref": reference, "cell": cell,
         "where": where, "example": example, "test": test_function,
         "test-all": test_all,
-        "public": public,
+        "public": public, "wrap": wrap,
         "core-function": function_value,
         "to-path": to_path,
         "list": list_values, "dict": dict_values,
@@ -571,7 +681,7 @@ def library_scope():
         "dedent": textwrap.dedent,
         "indent": textwrap.indent,
         "abs": abs, "floor": math.floor, "ceil": math.ceil,
-        "core-abs": abs, "core-len": len, "core-not": operator.not_,
+        "core-abs": abs, "core-len": length, "core-not": operator.not_,
         "core-neq": operator.ne, "core-gte": operator.ge,
         "core-lte": operator.le,
         "trunc": math.trunc, "round": round, "sqrt": math.sqrt,
