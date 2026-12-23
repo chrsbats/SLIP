@@ -25,11 +25,10 @@ from slip.slip_syntax import format_source, parse
     ("b1#[true, false, true, none, 0, 1, 1, 0, true]", b"\xa6\x80"),
     ("u8#[65 + 1]", b"B"),
 ])
-def test_typed_stream_bytes(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "ok", result.error_message
-        assert result.value == expected and isinstance(result.value, bytes)
+def test_typed_stream_bytes(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == "ok", result.error_message
+    assert result.value == expected and isinstance(result.value, bytes)
 
 
 @pytest.mark.parametrize("kind", [
@@ -46,11 +45,10 @@ def test_empty_streams_and_symbolic_source_round_trip(kind):
     "i16#[32768]", "i32#[2147483648]", "i64#[9223372036854775808]",
     "u8#['not an integer']", "f32#['not a number']",
 ])
-def test_invalid_stream_values_are_runtime_errors(source):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "err"
-        assert "byte stream" in result.error_message
+def test_invalid_stream_values_are_runtime_errors(runner, source):
+    result = runner.handle_script(source)
+    assert result.status == "err"
+    assert "byte stream" in result.error_message
 
 
 def test_stream_elements_are_live_ordered_and_bound_once(monkeypatch):
@@ -118,27 +116,25 @@ def test_streams_file_io_printing_and_unbound_cache(
      [True, False, True, False]),
     ("#[is-number u8#[1], is-string u8#[65]]", [False, True]),
 ])
-def test_standard_predicates(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "ok", result.error_message
-        assert result.value == expected
+def test_standard_predicates(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == "ok", result.error_message
+    assert result.value == expected
 
 
 @pytest.mark.parametrize("format", ["json", "yaml", "toml"])
 @pytest.mark.parametrize("quoted", [False, True])
-def test_serialization_round_trip(format, quoted):
+def test_serialization_round_trip(runner, format, quoted):
     name = f"'{format}'" if quoted else f"`{format}`"
-    with ScriptRunner() as runner:
-        result = runner.handle_script(f"""
-            data: #{{name: "雪", enabled: false, values: #[1, 2]}}
-            text: to {name} data
-            #[type-of text = `string`, from {name} text]
-        """)
-        assert result.status == "ok", result.error_message
-        assert result.value == [True, {
-            "name": "雪", "enabled": False, "values": [1, 2],
-        }]
+    result = runner.handle_script(f"""
+        data: #{{name: "雪", enabled: false, values: #[1, 2]}}
+        text: to {name} data
+        #[type-of text = `string`, from {name} text]
+    """)
+    assert result.status == "ok", result.error_message
+    assert result.value == [True, {
+        "name": "雪", "enabled": False, "values": [1, 2],
+    }]
 
 
 def test_yaml_12_and_reference_decode_fallbacks():
@@ -180,8 +176,7 @@ def test_formatted_emit_preserves_structured_and_unformatted_messages():
     ("from `unsupported` 'text'", "format"),
     ("to `json` (fn {x} [x])", "serializable"),
 ])
-def test_serialization_errors_remain_errors(source, message):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "err"
-        assert message in result.error_message
+def test_serialization_errors_remain_errors(runner, source, message):
+    result = runner.handle_script(source)
+    assert result.status == "err"
+    assert message in result.error_message

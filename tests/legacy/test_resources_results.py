@@ -19,11 +19,10 @@ from slip import ScriptRunner
      'orig.nested[1].z: 99; #[shallow.nested[1].z, deep.nested[1].z]',
      [99, 9]),
 ])
-def test_ordinary_utilities(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_ordinary_utilities(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 @pytest.mark.parametrize('source', [

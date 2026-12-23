@@ -91,7 +91,7 @@ from slip import ScriptRunner
         foreach {k, v} sc [skeys: add skeys #[k]; svals: add svals #[v]]
         #[sum1, sort keys, sort vals, sort skeys, sort svals]
     """, [6, ['a', 'b'], [1, 2], ['x', 'y'], [10, 20]],
-                 id="control_foreach_list_dict_scope"),
+        id="control_foreach_list_dict_scope"),
     pytest.param("x: 5; a: cond #[#[[x < 5], 'lt'], #[[x > 5], 'gt'], "
                  "#[[true], 'eq']]; b: cond #[#[[false], 'never']]; #[a, b]",
                  ['eq', None], id="control_cond"),
@@ -107,11 +107,10 @@ from slip import ScriptRunner
                  "eq invalid `invalid`]", [True] * 4,
                  id="007_status_and_failure_code_aliases"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 @pytest.mark.parametrize(("source", "message"), [
@@ -133,11 +132,10 @@ def test_values(source, expected):
     pytest.param("f: fn {} [fail 'oops'; 'unreachable']; f", "oops",
                  id="007_failure"),
 ])
-def test_errors(source, message):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'err'
-        assert message in result.error_message
+def test_errors(runner, source, message):
+    result = runner.handle_script(source)
+    assert result.status == 'err'
+    assert message in result.error_message
 
 
 @pytest.mark.parametrize(("body", "expected"), [
@@ -148,13 +146,12 @@ def test_errors(source, message):
     ("seen: #[]; do [loop [seen: add seen #[local-value]; "
      "if [(len seen) = 2] [fail 'done']]]; seen", [7, 7]),
 ])
-def test_control_helpers_use_function_local_bindings(body, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(
-            f"probe: fn {{local-value}} [{body}]; probe 7",
-        )
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_control_helpers_use_function_local_bindings(runner, body, expected):
+    result = runner.handle_script(
+        f"probe: fn {{local-value}} [{body}]; probe 7",
+    )
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 def test_nested_helpers_share_the_callers_loop_binding():

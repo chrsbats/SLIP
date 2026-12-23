@@ -228,6 +228,59 @@ def test_source_stays_symbolic_and_new_function_observes_source_edits():
     assert second(10, scope=scope) == 12
 
 
+def test_nested_literal_keeps_definition_syntax_until_first_exposure():
+    scope = core.language_scope()
+    source = parse("[10 + 3]")
+    make = core.Lambda(core.Sig(), source, scope)
+    first = make(scope=scope)
+    source[0][0][0][-1] = 4
+    for value in (first, make(scope=scope)):
+        assert value[0][-1] == 3
+        assert core.execute(value, scope) == 13
+    revised = core.Lambda(core.Sig(), source, scope)(scope=scope)
+    assert revised[0][-1] == 4
+    assert core.execute(revised, scope) == 14
+
+
+def test_group_result_owns_its_source_and_observes_repeated_row_edits():
+    scope = core.language_scope()
+    source = parse("([10 + 3])")
+    result = core.execute(source, scope)
+    source[0][0][0][0][0][-1] = 4
+    row = result[0]
+    assert row[-1] == 3
+    assert core.execute(result, scope) == 13
+    for n in (5, 6):
+        row[-1] = n
+        assert core.execute(result, scope) == 10 + n
+    assert core.execute(core.execute(source, scope), scope) == 14
+
+
+def test_path_expression_keeps_private_nested_literal_source():
+    scope = core.language_scope()
+    saved = []
+    scope["save"] = lambda block: saved.append(block) or True
+    scope["items"] = [42]
+    source = parse("items[save [10 + 3]]")
+    assert core.execute(source, scope) == [42]
+    source[0][0].keys[1].code[0][1][0][-1] = 4
+    assert saved[0][0][-1] == 3
+    assert core.execute(saved[0], scope) == 13
+
+
+def test_run_with_result_keeps_its_own_symbolic_paths():
+    scope = core.language_scope()
+    source = parse("[op 10 3]")
+    keys = source[0][0][0][0].keys
+    target = {"op": operator.add, "other": operator.sub}
+    result = core.run_with(source, target, scope=scope)
+    keys[0] = "other"
+    assert result[0][0].keys == ["op"]
+    assert core.execute(result, scope) == 13
+    revised = core.run_with(source, target, scope=scope)
+    assert core.execute(revised, scope) == 7
+
+
 def test_code_arguments_keep_their_identity_and_remain_unbound_data():
     scope = core.language_scope()
     source = parse("x + 1")
@@ -428,6 +481,39 @@ def test_saved_python_row_preserves_captures_until_edit_and_stays_live():
     assert core.execute(first, scope) == 5
     assert core.execute(second, scope) == 13
     assert core.execute(core.invoke(scope['make'], [], scope), scope) == 13
+
+
+def test_executing_a_literal_does_not_expose_shared_paths_or_signatures():
+    scope = core.language_scope()
+    core.execute(parse("make: fn {} [[#[`a.b`, {x}]]]"), scope)
+    first = core.invoke(scope["make"], [], scope)
+    other = core.invoke(scope["make"], [], scope)
+    path, sig = core.execute(first, scope)
+    path.path.keys[1] = "changed"
+    sig.parameters[0].name = "y"
+    for block in (first, other, core.invoke(scope["make"], [], scope)):
+        path, sig = core.execute(block, scope)
+        assert path.path.keys == ["a", "b"]
+        assert sig.parameters[0].name == "x"
+        assert block[0][0].code[0][0].path.keys == ["a", "b"]
+        assert block[0][0].code[1][0].parameters[0].name == "x"
+
+
+def test_edited_nested_literal_keeps_live_parameter_across_executions():
+    scope = core.language_scope()
+    scope["op"] = operator.add
+    core.execute(parse("make: fn {op} [[op 10 3]]"), scope)
+    block = core.invoke(scope["make"], [operator.add], scope)
+    row = block[0]
+    row[-1] = 4
+    assert core.execute(block, scope) == 14
+    scope["op"] = operator.sub
+    with patch.object(core, "convert", side_effect=AssertionError("rebind")):
+        assert core.execute(block, scope) == 6
+    row[-1] = 5
+    assert core.execute(block, scope) == 5
+    scope["op"] = operator.add
+    assert core.execute(block, scope) == 15
 
 
 def test_saved_slip_row_changes_only_its_owner_after_execution():

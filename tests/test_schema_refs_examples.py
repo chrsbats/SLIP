@@ -44,11 +44,10 @@ from slip.slip_core import Path as SlipPath, PathLiteral
     ("f: fn {x} ['guarded'] |where [x > 0] |where [x < 10]; "
      "f: fn {x} ['other']; #[f -1, f 5, f 11]", ["other", "guarded", "other"]),
 ])
-def test_schemas_derived_reads_and_examples(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "ok", result.error_message
-        assert result.value == expected
+def test_schemas_derived_reads_and_examples(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == "ok", result.error_message
+    assert result.value == expected
 
 
 @pytest.mark.parametrize("binding", ["local", "inherited", "missing"])

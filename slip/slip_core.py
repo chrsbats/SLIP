@@ -22,12 +22,18 @@ import struct
 import weakref
 from collections import UserList
 from collections.abc import Mapping, MutableMapping, Sequence
+from contextlib import ExitStack
+from contextvars import ContextVar
 from dataclasses import dataclass, field, fields, replace
 from enum import Enum
 from functools import partial
 from types import MethodType
 from uuid import uuid4
 
+from .slip_resolvers import (
+    OWNED, PRIVATE, Resolver, ShadowList, WorkingRoot, active_services, check_read, check_write,
+    clone_data, current_owner, reading, shadow_write,
+)
 from .slip_persistence import (
     metadata as read_metadata, metadata_changed, metadata_field,
     object_identity, same_record, stored_id,
@@ -293,19 +299,18 @@ def bind(code, scope, locals=None, *, shadowed=(), dynamic=False):
     """Bind an independently editable Code value in its definition Scope."""
     if code.prepared(scope) is not None:
         return code
-    # Raw rows can already be in the caller's hands. Own a private template
-    # before publishing an independently editable prepared value.
     names = tuple(p.name for p in locals.parameters) \
         if isinstance(locals, Sig) else tuple(locals or ())
     shadowed = (*shadowed, _MISSING) if dynamic else tuple(shadowed)
-    template = bind_expressions(code_value(code), scope, names, shadowed)
-    value = template.literal(scope)
-    value._binding = names, shadowed
-    return value
+    template = bind_expressions(code, scope, names, shadowed)
+    return template.literal((names, shadowed))
 
 
 def bind_expressions(code, scope, parameters=(), shadowed=(), *, names=None):
     """Discover declarations first, then resolve each expression in order."""
+    # A caller may still hold any raw row. Only unexposed literals already
+    # have a private snapshot that can safely back the prepared lists.
+    code = code._snapshot if code._rows is None else code_value(code)
     if names is None:
         if isinstance(parameters, Sig):
             parameters = (p.name for p in parameters.parameters)
@@ -316,7 +321,7 @@ def bind_expressions(code, scope, parameters=(), shadowed=(), *, names=None):
     body = discover(code, scope, names, shadowed, blocks)
     # A later binder can shadow a capture in an earlier nested block.
     for block, local, rows in blocks:
-        block.stacks = [
+        block._stacks = [
             convert(source, scope, local, shadowed=shadowed, discovered=row)
             for source, row in zip(block, rows)
         ]
@@ -345,7 +350,17 @@ def convert(source, scope, locals=None, *, shadowed=(), dynamic=False,
             case Group():
                 return Get(partial(execute, value))
             case Code() if locals is not None:
-                return Get(value.literal)
+                # Edited blocks must still read enclosing parameters live.
+                binding = tuple(locals), tuple(shadowed)
+                return Get(lambda scope: value.literal(binding))
+            case Sig(where=None, return_annotation=None, logic=None, types=[]) \
+                    if all(not p.is_typed for p in value.parameters):
+                # A plain binder needs fresh parameter records, no syntax walk.
+                names = tuple(p.name for p in value.parameters)
+                return Get(lambda scope: Sig(names, value.rest))
+            case Sig() | PathLiteral():
+                # The result is editable data, never the prepared source term.
+                return Get(lambda scope: code_value(value))
             case Collection(kind=kind):
                 make = {"dict": make_dict, "list": make_list}.get(kind)
                 if make is None:
@@ -434,40 +449,16 @@ def discover_row(source, scope, locals, shadowed, owner=None, blocks=None):
 
     row = list(source)
     head = 0
-    unknown = False
+    prefix = None
     for i, value in enumerate(source):
+        target = None
         match value:
             case MultiPath() | Path(mode="set" | "post" | "del"):
                 if i == head:
                     head += 1
+                continue
             case Path():
-                key = value.keys[0] if len(value.keys) == 1 else None
-                if type(key) is not str:
-                    if i == head:
-                        unknown = value.mode == "get"
-                    elif owner is not None and value.mode != "get":
-                        shadowed.add(_MISSING)
-                    continue
-                found = lexical(key, scope, locals)
-                piped = value.mode == "pipe"
-                alias = isinstance(found, Pipe)
-                if piped and alias:
-                    raise TypeError(
-                        "Cannot explicitly pipe an already piped alias",
-                    )
-                function = function_target(found, piped=alias)
-                if function is None:
-                    read = operator.attrgetter("root") if key == "/" else \
-                        named_access(key, key.startswith("."))
-                    row[i] = Pipe(reader=read) if piped or alias else Get(read)
-                    if i == head:
-                        unknown = found is _MISSING or isinstance(found, Get)
-                    elif owner is not None and (piped or alias):
-                        shadowed.add(_MISSING)
-                    continue
-                row[i] = Pipe(function) if piped else found
-                if owner is not None and (piped or alias) and i != head:
-                    binding_names(function, source, i, head, shadowed)
+                row[i], target = resolve_word(value, scope, locals)
             case Group():
                 if owner is not None and injection(value):
                     owner.template = True
@@ -482,20 +473,47 @@ def discover_row(source, scope, locals, shadowed, owner=None, blocks=None):
                     if isinstance(part, Code) else part for part in parts
                 ]
             case Pipe():
-                function = function_target(value, piped=True)
-                if function is not None:
+                target = function_target(value, piped=True)
+                if value.reader is not None:
+                    target = _MISSING
+                elif target is not None:
                     value.bind(scope)
-                if owner is not None and i != head:
-                    binding_names(function, source, i, head, shadowed)
+            case _ if i == head and type(value) is not Get:
+                target = value
+        if owner is None:
+            continue
+        if i and is_pipe(row[i]):
+            # Even a lone pipe after a destination can update an old value.
+            binding_names(target, source, i, head, shadowed, piped=True)
+        elif i == head:
+            prefix = target
     # Only now do we know if the next word was an alias. In `f |g`, f
     # supplies a value; in `x: f arg`, f can introduce names in this scope.
     bare = head + 1 < len(row) and is_pipe(row[head + 1])
     if owner is not None and head + 1 < len(row) and not bare:
-        if unknown:
-            shadowed.add(_MISSING)
-        elif type(row[head]) is not Get and callable(row[head]):
-            binding_names(row[head], source, head, head, shadowed)
+        binding_names(prefix, source, head, head, shadowed)
     return row, head, bare
+
+
+def resolve_word(path, scope, locals):
+    """Return the prepared term and its possible binder (unknown or data included)."""
+    if len(path.keys) != 1 or type(path.keys[0]) is not str:
+        return path, _MISSING
+    key = path.keys[0]
+    found = lexical(key, scope, locals)
+    piped = path.mode == "pipe"
+    alias = isinstance(found, Pipe)
+    if piped and alias:
+        raise TypeError("Cannot explicitly pipe an already piped alias")
+    function = function_target(found, piped=alias)
+    if function is not None:
+        return (Pipe(function) if piped else found), function
+    read = operator.attrgetter("root") if key == "/" else \
+        named_access(key, key.startswith("."))
+    if piped or alias:
+        return Pipe(reader=read), _MISSING
+    unknown = found is _MISSING or isinstance(found, Get)
+    return Get(read), _MISSING if unknown else None
 
 
 def local_names(code, names=None):
@@ -520,19 +538,24 @@ def local_names(code, names=None):
     return names
 
 
-def binding_names(function, expression, index, head, names):
+def binding_names(function, expression, index, head, names, *, piped=False):
     """A binder declares which argument supplies the names it introduces."""
+    if function is _MISSING:
+        names.add(_MISSING)
+        return
+    if not callable(function):
+        return
     position = getattr(function, "meta", {}).get("binds")
     if position is None:
         return
     if type(position) is not int or position < 0:
         raise ValueError("binds must name a nonnegative argument index")
-    if index != head and position == 0:
+    if piped and position == 0:
         # A pipe gets its first argument from the left. Only a bare input
         # can supply a signature we know without running the preceding call.
         value = expression[head] if index == head + 1 else None
     else:
-        offset = index + position + (1 if index == head else 0)
+        offset = index + position + (0 if piped else 1)
         value = expression[offset] if offset < len(expression) else None
     if isinstance(value, Sig):
         names.update(p.name for p in value.parameters)
@@ -574,23 +597,26 @@ def capture(symbol, value, scope, shadowed):
 def captured_value(name, captured, definition, scope):
     """Check the receiving frame first, never follow a rebound outer name."""
     current = scope
-    root = definition.root
-    seen = set()
+    seen = None
     while current is not None:
-        if id(current) in seen:
-            raise ValueError("Cyclic prototype chain")
-        seen.add(id(current))
-        values = current.bindings
-        while isinstance(values, Scope):
-            values = values.bindings
-        value = _local_value(values, name)
+        value = _local_value(local_bindings(current), name)
         if value is not _MISSING:
             return dereference(value, scope)
         if current is definition:
             break
-        current = current.parent
-        if current is definition or current is root:
+        parent = current.parent
+        if parent is definition:
             break
+        # Only an intervening frame needs a walk to the lexical boundary.
+        if seen is None:
+            seen = set()
+            root = definition.root
+        seen.add(id(current))
+        current = parent
+        if current is root:
+            break
+        if id(current) in seen:
+            raise ValueError("Cyclic prototype chain")
     return captured
 
 
@@ -680,6 +706,8 @@ _CONTEXT_KEYS = ("source_dir", "imports")
 
 
 class Scope(MutableMapping):
+    building_dict = False
+
     def __init__(self, values=(), parent=None, caller=None, *,
                  _inherit_keys=_CONTEXT_KEYS):
         self.bindings = dict(values)
@@ -726,8 +754,13 @@ class Scope(MutableMapping):
         self.bind_name(scope_key(key), value)
 
     def bind_name(self, key, value):
+        if key == "this" and not self.building_dict:
+            raise SyntaxError("`this` is reserved for resolver transactions")
+        borrowed = "lexical" in self.meta
+        if borrowed and type(self.bindings) in OWNED:
+            check_write(self.bindings)
         self.bindings[key] = value
-        if "lexical" in self.meta:
+        if borrowed:
             metadata_changed(self.bindings, key)
         return value
 
@@ -735,8 +768,13 @@ class Scope(MutableMapping):
         self.delete_name(scope_key(key))
 
     def delete_name(self, key):
+        if key == "this":
+            raise SyntaxError("`this` is reserved for resolver transactions")
+        borrowed = "lexical" in self.meta
+        if borrowed and type(self.bindings) in OWNED:
+            check_write(self.bindings)
         del self.bindings[key]
-        if "lexical" in self.meta:
+        if borrowed:
             metadata_changed(self.bindings, key)
 
     def __iter__(self):
@@ -771,12 +809,22 @@ class Scope(MutableMapping):
         return scope
 
 
+def local_bindings(scope):
+    """Find the frame's own mapping without following inherited names."""
+    local = scope.bindings
+    while isinstance(local, Scope):
+        local = local.bindings
+    return local
+
+
 def make_scope(values=()):
     if is_scope(values):
         return values
     result = values if isinstance(values, MutableMapping) else dict(values)
     if "meta" in result:
         raise ValueError("meta is reserved for scope metadata")
+    if type(result) in OWNED:
+        check_write(result)
     result["meta"] = {"parent": None, "caller": None,
                       "type-id": uuid4().int, "name": None}
     metadata_changed(result, "meta")
@@ -857,24 +905,30 @@ def scope_parent(value, scope=None):
 
 def scope_chain(current, scope, known=None, *, lookup=False):
     """Walk from a classified receiver, resolving only its parents."""
-    seen = set()
-    while current[1] is not None:
+    if current[1] is None:
+        return
+    yield current
+    # A local hit never traverses a link or needs cycle tracking.
+    seen = {object_identity(current[0])}
+    while True:
         value, metadata, frame = current
-        identity = object_identity(value)
-        if identity in seen:
-            raise ValueError("Cyclic prototype chain")
-        seen.add(identity)
-        yield current
         if lookup and frame:
             scope = value
             parent = value.parent
             if isinstance(parent, Scope):
                 current = parent, parent.meta, True
-                continue
-            current = _resolve_parent(parent, scope, known, root=value)
+            else:
+                current = _resolve_parent(parent, scope, known, root=value)
         else:
             parent = metadata_field(metadata, "parent")
             current = _resolve_parent(parent, scope, known)
+        if current[1] is None:
+            return
+        identity = object_identity(current[0])
+        if identity in seen:
+            raise ValueError("Cyclic prototype chain")
+        seen.add(identity)
+        yield current
 
 
 def inherited_value(current, name, scope):
@@ -948,6 +1002,8 @@ def _checked_parent(child, parent, scope):
 
 
 def set_scope_parent(value, parent, scope=None, *, once=False):
+    if type(value) in OWNED:
+        check_write(value)
     frame = isinstance(value, Scope)
     metadata = value.meta if frame else _mapping_metadata(value, scope)
     if metadata is None:
@@ -1012,6 +1068,8 @@ class ScopeMetadata(MutableMapping):
         return self.data[key]
 
     def __setitem__(self, key, value):
+        if type(self.data) in OWNED:
+            check_write(self.data)
         if key == "parent":
             child = self.value, self.data, False
             known = _checked_parent(child, value, self.scope)
@@ -1021,6 +1079,8 @@ class ScopeMetadata(MutableMapping):
             metadata_changed(self.data, key)
 
     def __delitem__(self, key):
+        if type(self.data) in OWNED:
+            check_write(self.data)
         if key == "parent":
             _set_named_parent(self.data, None, self.scope)
         else:
@@ -1046,9 +1106,16 @@ def local_items(value, metadata=_MISSING, frame=None):
     if frame:
         return value.bindings.items()
     if metadata is not None:
-        return ((key, item) for key, item in value.items()
-                if key not in ("meta", "__slip__"))
+        return visible_items(value)
     return value.items()
+
+
+def visible_items(value):
+    for key, item in value.items():
+        if key not in ("meta", "__slip__"):
+            if type(item) in _CHECK_READ:
+                check_private_read(item)
+            yield key, item
 
 
 def _scope_keys(value):
@@ -1113,7 +1180,7 @@ class Code(UserList):
     """
 
     _edited_in = None
-    _binding = ((), ())
+    _binding = None  # Only editable literals can rebind after an edit.
 
     def __init__(self, expressions=()):
         self._rows = list(expressions)
@@ -1124,11 +1191,11 @@ class Code(UserList):
         self.source_text = getattr(expressions, "source_text", "")
         self.locations = getattr(expressions, "locations", [])
 
-    def literal(self, scope):
+    def literal(self, binding):
         value = Code.__new__(Code)
         value._snapshot = self
         value._rows = None
-        value._stacks = self._stacks
+        value._binding = binding
         value.template = self.template
         value.source_path = self.source_path
         value.source_text = self.source_text
@@ -1145,7 +1212,8 @@ class Code(UserList):
         value._snapshot = self._snapshot
         value._edited_in = self._edited_in
         value._binding = self._binding
-        value._stacks = self._stacks
+        if self._binding is None:
+            value._stacks = self._stacks
         value.template = self.template
         return value
 
@@ -1174,32 +1242,28 @@ class Code(UserList):
     def stacks(self):
         return self.prepared()
 
-    @stacks.setter
-    def stacks(self, value):
-        self._stacks = value
-
     def prepared(self, scope=None):
         """Inspect saved work, or refresh edited Code for execution."""
-        if self._snapshot is None or self._rows is None:
+        if self._binding is None:
             return self._stacks
+        if self._rows is None:
+            return self._snapshot._stacks
 
         # Even a row saved before the last execution can change again.
-        if self._stacks is not None and not _same_syntax(self, self._snapshot):
-            self._stacks = None
+        if self._snapshot is not None:
+            if not _same_syntax(self, self._snapshot):
+                self._snapshot = None
+            elif scope is None or self._edited_in is None or self._edited_in() is scope:
+                return self._snapshot._stacks
         if scope is None:
-            return self._stacks
-        if self._stacks is not None and (
-            self._edited_in is None or self._edited_in() is scope
-        ):
-            return self._stacks
+            return None
 
         names, shadowed = self._binding
         self._snapshot = bind_expressions(
-            code_value(self), scope, names, shadowed=shadowed,
+            self, scope, names, shadowed=shadowed,
         )
         self._edited_in = weakref.ref(scope)
-        self._stacks = self._snapshot.stacks
-        return self._stacks
+        return self._snapshot._stacks
 
 
 class Group(Code):
@@ -1266,9 +1330,11 @@ class Query:
     code: Code
     predicate: bool = False
 
-    def matches(self, value, reference, scope):
+    def matches(self, value, reference, scope, reads=None):
         if is_list(value):
             for index, item in enumerate(value):
+                if type(item) is Resolver and reads is not None:
+                    item.owner.hold_read(reads)
                 if execute(self.code, Scope({".": item}, scope)):
                     yield (value, index, int), item
         elif execute(self.code, Scope({".": value}, scope)):
@@ -1335,26 +1401,36 @@ def convert_path(path, scope, locals, *, shadowed=(), dynamic=False):
 def path_access(path, *, write=False):
     """Bind a reader or locator. A direct name write needs no locator."""
     keys, kinds = path.keys, path.kinds
-    if write and Navigation.IDENTITY in keys:
+    by_value = Navigation.IDENTITY in keys
+    if write and by_value:
         def reject(scope):
-            raise PermissionError("Identity paths are read-only")
+            raise PermissionError("Cannot write across an identity boundary: Identity paths are read-only")
         return reject
 
     if keys and keys[0] == "/":
         keys, kinds = keys[1:], kinds[1:]
-        return lambda scope: walk(scope.root, keys, kinds, scope, write=write)
+        return lambda scope: walk(scope.root, keys, kinds, scope, write=write, by_value=by_value)
     if not keys or kinds[0] is not str:
         if keys and kinds[0] is Get:
             start, keys, kinds = keys[0].read, keys[1:], kinds[1:]
             return lambda scope: walk(start(scope), keys, kinds, scope,
-                                      write=write)
-        return lambda scope: walk(scope, keys, kinds, scope, write=write)
+                                      write=write, by_value=by_value)
+        return lambda scope: walk(scope, keys, kinds, scope, write=write, by_value=by_value)
 
     name = keys[0]
-    return named_access(name, name.startswith("."), keys[1:], kinds[1:], write)
+    if write and name == "this" and len(keys) > 1:
+        tail, tail_kinds = keys[1:], kinds[1:]
+
+        def committed(scope):
+            owner = current_owner.get()
+            if owner is None or scope.lookup("this") is not owner.working:
+                raise PermissionError("Committed writes require a resolver transaction")
+            return walk(owner.working, tail, tail_kinds, scope, write=True)
+        return committed
+    return named_access(name, name.startswith("."), keys[1:], kinds[1:], write, by_value)
 
 
-def named_access(name, relative, keys=(), kinds=(), write=False):
+def named_access(name, relative, keys=(), kinds=(), write=False, by_value=False):
     if relative:
         if name != ".":
             keys = (name[1:], *keys)
@@ -1366,7 +1442,7 @@ def named_access(name, relative, keys=(), kinds=(), write=False):
         return None if write else partial(read_name, name)
     return lambda scope: walk(
         scope.lookup(name), keys, kinds, scope,
-        (scope, name, str), write,
+        (scope, name, str), write, by_value,
     )
 
 
@@ -1386,7 +1462,10 @@ def computed_kind(key):
     return None
 
 
-def walk(value, keys, kinds, scope, reference=None, write=False):
+_selection_reads = ContextVar("selection_reads", default=None)
+
+
+def walk(value, keys, kinds, scope, reference=None, write=False, by_value=False):
     """A location retains its container, key and bound key kind."""
     remaining = zip(keys, kinds)
     for position, (key, kind) in enumerate(remaining):
@@ -1394,6 +1473,13 @@ def walk(value, keys, kinds, scope, reference=None, write=False):
             if write:
                 raise PermissionError("References and cells are read-only")
             value = dereference(value.read(scope), scope)
+        if type(value) is Resolver and not write and value.owner not in reading.get():
+            reads = _selection_reads.get()
+            if reads is None:
+                with value.owner.committed_read():
+                    return walk(value, keys[position:], kinds[position:], scope,
+                                reference, False, by_value)
+            value.owner.hold_read(reads)
         if kind is Navigation:
             if key is Navigation.PARENT:
                 reference, value = parent_location(value, scope)
@@ -1401,11 +1487,10 @@ def walk(value, keys, kinds, scope, reference=None, write=False):
         if kind is Get:
             key = key.read(scope)
             kind = computed_kind(key)
-        if kind is str and is_list(value):
+        if kind is str and type(value) is not dict and is_list(value):
             locations = [((item, key, str), _MISSING) for item in value]
             break
         if kind is Query:
-            locations = list(key.matches(value, reference, scope))
             break
         if kind is Slice or kind is slice:
             selection = key.read(scope) if kind is Slice else key
@@ -1424,13 +1509,33 @@ def walk(value, keys, kinds, scope, reference=None, write=False):
             if reference is None:
                 raise KeyError("Empty write path")
             return reference
-        return dereference(value, scope)
+        result = dereference(value, scope)
+        if by_value:
+            return clone_data(result)
+        if type(result) in _CHECK_READ:
+            check_private_read(result)
+        return result
 
-    if position + 1 < len(keys):
-        locations = targets(locations, remaining, scope)
     if write:
-        return locations
-    return list(selected_values(locations, scope))
+        if kind is Query:
+            locations = list(key.matches(value, reference, scope))
+        return targets(locations, remaining, scope) if position + 1 < len(keys) else locations
+    # A selection can introduce new owners after the scalar walk. Keep
+    # each committed read through the last selected value and its copy.
+    with ExitStack() as stack:
+        # A predicate can reach an owner through an ordinary record or
+        # helper. Its nested walks belong to the outer selection too.
+        reads = _selection_reads.get()
+        if reads is None:
+            reads = stack
+            stack.callback(_selection_reads.reset, _selection_reads.set(reads))
+        if kind is Query:
+            locations = list(key.matches(value, reference, scope, reads))
+        if not by_value and type(value) in _CHECK_READ:
+            check_private_read(value)
+        locations = targets(locations, remaining, scope, reads)
+        values = list(selected_values(locations, scope, public=not by_value, reads=reads))
+        return clone_data(values) if by_value else values
 
 
 def dereference(value, scope):
@@ -1471,25 +1576,34 @@ def parent_location(value, scope):
     return (metadata, "parent", str), parent
 
 
-def selected_values(locations, scope):
+def selected_values(locations, scope, *, public=False, reads=None):
     """Reuse values already read by a predicate or parent step."""
     for ref, value in locations:
-        yield member_value(*ref, scope=scope) if value is _MISSING else value
+        if value is _MISSING:
+            container, key, kind = ref
+            if type(container) is Resolver and reads is not None:
+                container.owner.hold_read(reads)
+            value = member_value(container, key, kind, scope=scope)
+        if type(value) is Resolver and reads is not None:
+            value.owner.hold_read(reads)
+        if public and type(value) in _CHECK_READ:
+            check_private_read(value)
+        yield value
 
 
-def targets(locations, remaining, scope):
+def targets(locations, remaining, scope, reads=None):
     """Extend selected locations, reading each receiver as it is reached."""
     for key, kind in remaining:
         if kind is Get:
             key = key.read(scope)
             kind = computed_kind(key)
-        values = selected_values(locations, scope)
+        values = selected_values(locations, scope, reads=reads)
         if kind is str:
             locations = [((item, key, str), _MISSING) for v in values
                          for item in (v if is_list(v) else (v,))]
         elif kind is Query:
             locations = [match for (ref, _), v in zip(locations, values)
-                         for match in key.matches(v, ref, scope)]
+                         for match in key.matches(v, ref, scope, reads)]
         elif kind in (Slice, slice):
             locations = []
             for v in values:
@@ -1514,26 +1628,38 @@ class SetName:
 
     def __call__(self, scope, stack):
         if self.update:
-            return update_binding(scope, self.name, str, stack, scope,
-                                  binding=True)
-        value = evaluate(stack, scope)
-        return store(scope, self.name, str, value, binding=True)
+            try:
+                current = scope.lookup(self.name)
+            except KeyError:
+                current = _MISSING
+            value = update_value(current, stack, scope)
+        else:
+            value = evaluate(stack, scope)
+        return self.put(value, scope)
 
     def put(self, value, scope):
-        return store(scope, self.name, str, value, binding=True)
+        if isinstance(value, Lambda):
+            value, _ = define_method(local_bindings(scope), self.name, value)
+        elif isinstance(value, Mapping):
+            name_scope(value, self.name, scope)
+        return scope.bind_name(self.name, value)
 
 
 @dataclass(eq=False)
 class Write:
     location: object
     update: bool = False
+    rooted: bool = False
 
     def __call__(self, scope, stack):
         location = self.location(scope)
         if not isinstance(location, list):
+            container, key, kind = location
             if self.update:
-                return update_binding(*location, stack, scope)
-            return store(*location, evaluate(stack, scope))
+                value = update_member(location, stack, scope)
+            else:
+                value = evaluate(stack, scope)
+            return store(container, key, kind, value, rooted=self.rooted)
         if not location:
             stack.clear()
             return []
@@ -1541,8 +1667,11 @@ class Write:
             # Only vector updates replay the right-hand side.
             expression = stack.copy()
             stack.clear()
-            return [update_binding(*ref, expression.copy(), scope, current=old)
-                    for ref, old in location]
+            results = []
+            for ref, old in location:
+                value = update_member(ref, expression.copy(), scope, old)
+                results.append(store(*ref, value, rooted=self.rooted))
+            return results
         value = evaluate(stack, scope)
         if is_list(value):
             if len(value) != len(location):
@@ -1550,40 +1679,46 @@ class Write:
             values = value
         else:
             values = [value] * len(location)
-        return [store(*ref, item) for (ref, _), item in zip(location, values)]
+        # A vector assignment carries one graph across the owner boundary.
+        memo = {} if self.rooted else None
+        return [store(*ref, item, rooted=self.rooted, memo=memo)
+                for (ref, _), item in zip(location, values)]
 
     def put(self, value, scope):
         location = self.location(scope)
         if isinstance(location, list):
-            return [store(*ref, value) for ref, _ in location]
-        return store(*location, value)
+            memo = {} if self.rooted else None
+            return [store(*ref, value, rooted=self.rooted, memo=memo) for ref, _ in location]
+        return store(*location, value, rooted=self.rooted)
 
 
-def update_binding(container, key, kind, stack, scope, *, binding=False,
-                   current=_MISSING):
+def update_member(location, stack, scope, current=_MISSING):
+    """An update uses the selected value, or reads the destination once."""
     if current is _MISSING:
         try:
-            current = container.lookup(key) if binding else \
-                member_value(container, key, kind, scope=scope)
+            current = member_value(*location, scope=scope)
         except KeyError:
             pass  # A new binding stores the pipe as an alias.
-    if current is _MISSING or isinstance(current, Pipe):
-        if len(stack) != 1:
-            raise TypeError("Pipe requires a left input")
-        result = stack.pop()
-        if result.reader is not None:
-            target = result.reader(scope)
-            result = target if isinstance(target, Pipe) else Pipe(target)
-    else:
-        result = evaluate(stack, scope, first=current)
-    return store(container, key, kind, result, binding=binding)
+    return update_value(current, stack, scope)
+
+
+def update_value(current, stack, scope):
+    if current is not _MISSING and not isinstance(current, Pipe):
+        return evaluate(stack, scope, first=current)
+    if len(stack) != 1:
+        raise TypeError("Pipe requires a left input")
+    pipe = stack.pop()
+    if pipe.reader is None:
+        return pipe
+    target = pipe.reader(scope)
+    return target if isinstance(target, Pipe) else Pipe(target)
 
 
 def bind_write(path):
     """Only member paths can select multiple destinations."""
     locate = path_access(path, write=True)
     if locate is not None:
-        return Write(locate)
+        return Write(locate, rooted=path.keys[0] == "this")
     return SetName(path.keys[0])
 
 
@@ -1605,33 +1740,60 @@ def setter(path):
     return bind_write(path).put
 
 
-def store(container, key, kind, result, *, binding=False):
-    """A bound name already has a native frame and a string key."""
-    frame = binding or isinstance(container, Scope)
+def install_method(owner, key, kind, method):
+    # The preceding turn may have created or restored this name.
+    if key in owner.working:
+        raise PermissionError("Cannot replace resolver state with a method")
+    return store(owner.working, key, kind, method, rooted=True)
+
+
+def define_method(local, key, method, rooted=False):
+    """Extend only a local generic. Captured references see the new method."""
+    previous = local.get(key) if isinstance(local, Mapping) else None
+    if not isinstance(previous, Generic):
+        return Generic([method]), False
+    if rooted:
+        shadow_write(previous.implementations, None, method)
+        return previous, True
+    elif type(previous.implementations) in OWNED:
+        check_write(previous.implementations)
+    previous.implementations.append(method)
+    return previous, True
+
+
+def name_scope(value, name, frame):
+    if value is frame or isinstance(value, Scope):
+        value.meta.setdefault("name", name)
+    elif type(value) is not dict or value:
+        metadata = _mapping_metadata(value, mapping=True)
+        if metadata is not None and stored_id(metadata) is None \
+                and metadata.get("name", _MISSING) is None:
+            metadata["name"] = name
+
+
+def store(container, key, kind, result, *, rooted=False, memo=None):
+    """Write one member at its original location."""
+    frame = isinstance(container, Scope)
+    storage = symbol_storage(container) if type(container) in _SYMBOL_TYPES else container
+    if not rooted and type(storage) in OWNED:
+        if type(container) is Resolver and isinstance(result, Transaction):
+            owner = result.owner(container)
+            if owner is current_owner.get():
+                return install_method(owner, key, kind, result)
+            return owner.request(partial(install_method, owner, key, kind, result))
+        check_write(storage)
     if isinstance(result, Lambda):
-        local = container
+        local = local_bindings(container) if frame else container
+        result, extended = define_method(local, key, result, rooted)
+        if rooted and extended:
+            return result  # Only the method list changed.
+    if rooted:
+        return shadow_write(storage if isinstance(container, Code) else container, key, result, memo)
+    if kind is str and isinstance(result, Mapping):
         if frame:
-            local = local.bindings
-            while isinstance(local, Scope):
-                local = local.bindings
-        previous = local.get(key) if isinstance(local, Mapping) else None
-        if isinstance(previous, Generic):
-            previous.implementations.append(result)
-            result = previous
-        else:
-            result = Generic([result])
-    elif kind is str and isinstance(result, Mapping):
-        native = frame if result is container else isinstance(result, Scope)
-        if native:
+            name_scope(result, key, container)
+        elif result is not container and isinstance(result, Scope):
             result.meta.setdefault("name", key)
-        elif frame and (type(result) is not dict or result):
-            metadata = _mapping_metadata(result, mapping=True)
-            if metadata is not None \
-                    and stored_id(metadata) is None \
-                    and metadata.get("name", _MISSING) is None:
-                metadata["name"] = key
-    if binding:
-        return container.bind_name(key, result)
     if frame and type(container).__setitem__ is Scope.__setitem__:
         name = key.scope_key() if kind is PathLiteral else key
         return container.bind_name(name, result)
@@ -1643,6 +1805,7 @@ def store(container, key, kind, result, *, binding=False):
 
 def bind_delete(path):
     locate = path_access(path, write=True)
+    rooted = path.keys[0] == "this"
 
     def delete(*, scope):
         location = locate(scope) if locate else (scope, path.keys[0], str)
@@ -1650,9 +1813,9 @@ def bind_delete(path):
             result = None
             # Descending indexes retain the original sequence targets.
             for ref, old in reversed(location):
-                result = remove(*ref, old)
+                result = remove(*ref, old, rooted=rooted)
         else:
-            result = remove(*location)
+            result = remove(*location, rooted=rooted)
         if path.options is not None:
             make_dict(path.options, scope)
         return result
@@ -1660,7 +1823,10 @@ def bind_delete(path):
     return delete
 
 
-def remove(container, key, kind, value=_MISSING):
+def remove(container, key, kind, value=_MISSING, *, rooted=False):
+    storage = symbol_storage(container) if type(container) in _SYMBOL_TYPES else container
+    if not rooted and type(storage) in OWNED:
+        check_write(storage)
     frame = isinstance(container, Scope)
     if value is _MISSING:
         if frame and type(container).__getitem__ is Scope.__getitem__:
@@ -1668,6 +1834,9 @@ def remove(container, key, kind, value=_MISSING):
             value = container.lookup(name)
         else:
             value = container[key]
+    if rooted:
+        shadow_write(storage if isinstance(container, Code) else container, key)
+        return value
     # A getter can edit a path literal or replace the deleter.
     if frame and type(container).__delitem__ is Scope.__delitem__:
         container.delete_name(key.scope_key() if kind is PathLiteral else key)
@@ -1697,7 +1866,8 @@ def resource_read(path, get, scope, *, context=_MISSING):
     options = make_dict(path.options, scope) \
         if path.options is not None else {}
     value = invoke(get, [path.keys[0], options], scope, context=context)
-    return walk(value, path.keys[1:], path.kinds[1:], scope)
+    return walk(value, path.keys[1:], path.kinds[1:], scope,
+                by_value=Navigation.IDENTITY in path.keys)
 
 
 def resource_write(path, operation, *values, stack, scope, context=_MISSING):
@@ -1718,13 +1888,19 @@ def resource_write(path, operation, *values, stack, scope, context=_MISSING):
 
 
 def fn(sig, body, *, scope):
+    if sig.rest == "this" or any(
+        p.name == "this" and (i or not p.is_typed)
+        for i, p in enumerate(sig.parameters)
+    ):
+        raise SyntaxError("`this` is reserved: use this: Owner as the first parameter")
     parameters = [
         Parameter(p.name, resolve_type(p.annotation, scope, defer=True),
                   p.is_typed)
         for p in sig.parameters
     ]
-    return Lambda(Sig(parameters, sig.rest, sig.where, sig.return_annotation),
-                  body, scope)
+    function = Transaction if parameters and parameters[0].name == "this" else Lambda
+    return function(Sig(parameters, sig.rest, sig.where, sig.return_annotation),
+                    body, scope)
 
 
 @dataclass(eq=False)
@@ -1894,12 +2070,11 @@ class Lambda:
 
     def __post_init__(self):
         parent, sig = self.definition_scope, self.sig
-        symbols = self.body._symbols()
         local = {p.name for p in sig.parameters}
         if sig.rest:
             local.add(sig.rest)
-        local_names(symbols, local)
-        self.code = bind_expressions(symbols, parent, names=local)
+        local_names(self.body._symbols(), local)
+        self.code = bind_expressions(self.body, parent, names=local)
         if self.code.source_path is None:
             self.code.source_path = parent.meta.get("source_path")
         self.meta.update(type=sig, parent=parent)
@@ -1919,6 +2094,20 @@ class Lambda:
             return execute(self.code, frame)
         except Return as returned:
             return returned.value
+
+
+class Transaction(Lambda):
+    def __call__(self, *args, scope):
+        return Generic([self])(*args, scope=scope)
+
+    def owner(self, receiver):
+        if type(receiver) is WorkingRoot:
+            receiver = receiver.base
+        services = active_services.get()
+        owner = services.roots.get(id(receiver)) if services else None
+        if owner is None:
+            raise TypeError("this: is reserved for resolver transactions")
+        return owner
 
 
 # Dispatch: choose one of the functions stored under the same name.
@@ -1946,23 +2135,50 @@ class Generic:
 
     _slip_context = scope_arguments
 
-    def __call__(self, *args, scope, named=None, host=()):
-        """Match signatures first. Only run guards in order of preference."""
+    def __call__(self, *args, scope, named=None, host=(), submit=False, queued=None, rejected=()):
+        """Route transaction-only calls by receiver. Match in queue order."""
+        methods = self.implementations
+        if rejected:
+            # A mixed call may have run ordinary guards before joining the queue.
+            methods = [fn for fn in methods if fn not in rejected]
+        if methods and type(methods[0]) is Transaction and queued is None:
+            receiver = args[0] if args else (named or {}).get("this")
+            if type(receiver) in (Resolver, WorkingRoot) and (
+                len(methods) == 1 or all(type(fn) is Transaction for fn in methods)
+            ):
+                owner = methods[0].owner(receiver)
+                return owner.dispatch(self, args, scope, named, host, submit)
+
         matches = []
-        for fn in self.implementations:
+        for fn in methods:
             values = args
             if named is not None:
                 values = fn.sig.arguments(args, named, host)
                 if values is None:
                     continue
             scores = fn.sig.match(values, fn.definition_scope)
-            if scores is not None:
-                matches.append((scores, fn, values))
+            if scores is None:
+                continue
+            if len(methods) == 1 and type(fn) is Lambda \
+                    and not fn.guards and not submit:
+                return fn.run(fn.sig.frame(values, fn.definition_scope, scope))
+            matches.append((scores, fn, values))
         if len(matches) > 1:
             matches.sort(key=method_rank)
+            matches.reverse()  # Highest rank, newest among ties.
 
-        # Read the stable sort backwards: highest rank, newest among ties.
-        for _, fn, values in reversed(matches):
+        if submit and (not matches or not isinstance(matches[0][1], Transaction)):
+            raise TypeError("No matching method for resolver submission")
+        return self.select(matches, args, scope, named, host, submit, queued)
+
+    def select(self, matches, args, scope, named, host, submit, queued=None):
+        for index, (_, fn, values) in enumerate(matches):
+            if type(fn) is Transaction:
+                owner = fn.owner(values[0])
+                if queued is not owner:
+                    rejected = [method for _, method, _ in matches[:index]] if index else ()
+                    return owner.dispatch(self, args, scope, named, host, submit, rejected)
+                values = [owner.working, *values[1:]]
             if fn.guards:
                 # Guards can mutate or retain their own frame.
                 frame = fn.sig.frame(values, fn.definition_scope, scope)
@@ -2162,6 +2378,8 @@ def fail(code, data=_MISSING):
         raise TypeError("Failure code must be a path or string")
     from .slip_syntax import format_path
 
+    if current_owner.get() is not None:
+        data = clone_data(data)
     raise Failure({
         "kind": PathLiteral(Path(["domain"])), "code": code, "data": data,
         "message": data.get("message", format_path(code.path))
@@ -2186,10 +2404,11 @@ def emit(topics, *messages, scope):
     message = (
         messages[0] if len(messages) == 1 else " ".join(map(str, messages))
     )
-    scope.effects.append({
+    effect = {
         "topics": topics if isinstance(topics, list) else [topics],
         "message": message,
-    })
+    }
+    scope.effects.append(clone_data(effect) if current_owner.get() else effect)
 
 
 def run(code, *, scope):
@@ -2206,9 +2425,9 @@ def run_with(code, target, *, scope):
         frame.effects = scope.effects
         frame.meta["lexical"] = current_scope(scope=scope)
     frame.inherit(scope)
-    code = code._symbols()
-    source = expand(code, scope) if code.template else code
-    return execute(bind_expressions(source, frame), frame)
+    if code.template:
+        code = expand(code._symbols(), scope)
+    return execute(bind_expressions(code, frame), frame)
 
 
 def current_scope(*, scope):
@@ -2268,6 +2487,7 @@ def make_list(code, scope):
 
 def make_dict(code, scope):
     target = Scope(parent=scope)
+    target.building_dict = True  # `this` can be a named argument key.
     execute(code, target)
     return target.bindings
 
@@ -2345,6 +2565,18 @@ def expand(code, scope):
 
 _SYNTAX = (Collection, Template, Path, MultiPath, PathLiteral, Query,
            Slice, Parameter, Sig)
+_SYMBOL_TYPES = frozenset((*_SYNTAX, Code, Group))
+_CHECK_READ = _SYMBOL_TYPES.union(PRIVATE)
+
+
+def symbol_storage(value):
+    return value._rows if isinstance(value, Code) else vars(value)
+
+
+def check_private_read(value):
+    storage = symbol_storage(value) if type(value) in _SYMBOL_TYPES else value
+    if type(storage) in PRIVATE:
+        check_read(storage)
 
 
 def _same_items(left, right):
@@ -2365,7 +2597,7 @@ def _same_syntax(left, right):
     if isinstance(left, _SYNTAX):
         for f in fields(left):
             a, b = getattr(left, f.name), getattr(right, f.name)
-            if isinstance(a, list) and isinstance(b, list):
+            if isinstance(a, (list, ShadowList)) and isinstance(b, (list, ShadowList)):
                 if not _same_items(a, b):
                     return False
             elif not _same_syntax(a, b):
@@ -2386,7 +2618,7 @@ def code_value(value):
         for description in fields(value):
             item = getattr(value, description.name)
             copied[description.name] = [code_value(v) for v in item] \
-                if isinstance(item, list) else code_value(item)
+                if isinstance(item, (list, ShadowList)) else code_value(item)
         return replace(value, **copied)
     return value
 

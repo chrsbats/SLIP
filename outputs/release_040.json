@@ -1,0 +1,68 @@
+{
+  "version": "0.4.0",
+  "base": "dcac75657415fbbc525f383efc850511e8a0cf09",
+  "decision": "Adopt corrected Stage 2 and request-local resolver shadows. Independent architecture review approved after cross-worker wait, projection, nested predicate and method-result fixes. Performance review in benchmarks/README.md.",
+  "performance": "benchmarks/release_040.json",
+  "review_probes": {
+    "source": "benchmarks/release_review.json:architecture_probe",
+    "path": [
+      "b",
+      "b"
+    ],
+    "signature": [
+      "x",
+      "x"
+    ],
+    "live": [
+      14,
+      6
+    ],
+    "rollback": [
+      13,
+      true,
+      true,
+      3,
+      13
+    ],
+    "capture_and_repeated_edits": [
+      13,
+      6,
+      5,
+      13,
+      13
+    ]
+  },
+  "suite": {
+    "command": "uv run --no-sync pytest -q --tb=short",
+    "passed": 2137,
+    "failed": 0,
+    "seconds": 81.86
+  },
+  "checks": [
+    "uv lock --check",
+    "uv run --no-sync flake8 on changed Python sources and tests --ignore E501,W503",
+    "git -c core.safecrlf=false diff --check"
+  ],
+  "build": "uv build --offline --quiet",
+  "artifacts": {
+    "slip-0.4.0-py3-none-any.whl": "428c40f3c3d656247f424715f944a9037e6156c9952254d98b45723b05af8e6b",
+    "slip-0.4.0.tar.gz": "d37e5305dc1a3e014ecb5585c7e31b8f6cc9c130b73a688356c7ab71df51b7e1"
+  },
+  "source_check": "Both archives matched all 18 hashes in benchmarks/release_040.json hashes.candidate. Use candidate_lf_hashes for Git blobs.",
+  "installs": "Separate clean uv venv environments outside the checkout, CPython 3.12.11. In each: uv pip install --offline --python bin/python3 ABSOLUTE_ARTIFACT; SLIP_CACHE_DIR='' uv run --no-project --python ./bin/python3 python3 -I -B ../smoke.py",
+  "smoke": "import hashlib\nimport importlib.metadata as metadata\nfrom importlib.resources import files\nimport json\nfrom pathlib import Path\nimport subprocess\nimport sys\nimport slip\nfrom slip import ScriptRunner\n\nassert metadata.version(\"slip\") == \"0.4.0\"\nassert Path(slip.__file__).resolve().is_relative_to(Path(sys.prefix))\nresources = ['root.slip', 'grammar/slip_grammar.yaml', 'grammar/slip_path.yaml', 'grammar/slip_sig.yaml']\nhashes = {}\nfor name in resources:\n    data = files('slip').joinpath(name).read_bytes()\n    assert data\n    hashes[name] = hashlib.sha256(data.replace(b'\\r\\n',b'\\n')).hexdigest()\nsource = \"\"\"\nBank: resolver #{balance: 100}\nwithdraw: fn {this: Bank, amount: int |where amount > 0} [\n    this.balance: - amount\n    if [this.balance < 0] [fail `overdrawn`]\n    this.balance\n]\nbalance: fn {this: Bank} [this.balance]\nfirst: submit withdraw #[Bank, 30]\nafter: Bank |balance\nrejected: do [Bank |withdraw 90]\n#[job-result first, after, rejected.status = err, Bank::balance]\n\"\"\"\nwith ScriptRunner(background_io=False) as runner:\n    result = runner.handle_script(source)\n    assert result.status == 'ok', result.error_message\n    assert result.value == [70,70,True,70] and not result.side_effects\n    assert runner.submit(runner.scope['withdraw'],[runner.scope['Bank'],5]).result(5) == 65\n    more = runner.handle_script('call withdraw #{amount: 5, this: Bank}; Bank.balance')\n    assert more.status == 'ok' and more.value == 60, more.error_message\n    assert runner.handle_script('Bank.balance: 1').status == 'err'\n    assert runner.handle_script('is-number 7').value is True\nscript = Path('bank.slip')\nscript.write_text(source+'\\nBank.balance\\n')\nfor cmd in ([str(Path(sys.executable).parent/'slip')], [sys.executable,'-m','slip']):\n    check = subprocess.run([*cmd,str(script)],capture_output=True,text=True,timeout=15)\n    assert check.returncode == 0 and check.stdout.strip() == '70', check\nprint(json.dumps(dict(version=metadata.version('slip'),resources=hashes,api=result.value,\n                      submitted=65,named=60,authority='denied',cli=70,module_cli=70)))\n",
+  "both_results": {
+    "version": "0.4.0",
+    "api": [
+      70,
+      70,
+      true,
+      70
+    ],
+    "submitted": 65,
+    "named": 60,
+    "authority": "denied",
+    "cli": 70,
+    "module_cli": 70
+  }
+}

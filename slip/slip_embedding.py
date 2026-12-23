@@ -8,7 +8,7 @@ from importlib.resources import files
 from pathlib import Path
 
 from .slip_core import (
-    Failure, Locator, PathLiteral, Return, Scope,
+    Failure, Generic, Lambda, Locator, PathLiteral, Return, Scope, Transaction,
     convert_path, error_details, execute, get_path, invoke, is_list,
     scope_parent,
 )
@@ -17,6 +17,7 @@ from .slip_cache import load_code, load_resolved
 from .slip_library import library_scope
 from .slip_persistence import active_metadata, metadata_cache
 from .slip_resources import Resources
+from .slip_resolvers import Services, active_services
 from .slip_syntax import parse, to_path
 
 
@@ -59,6 +60,7 @@ class ScriptRunner:
     def __init__(self, host_object=None, host_data=None, *, http_client=None,
                  background_io=True):
         self.root_scope = library_scope()
+        self.services = None
         self._metadata = metadata_cache()
         self.scope = Scope(parent=self.root_scope)
         self.host_data = (
@@ -84,12 +86,21 @@ class ScriptRunner:
             "put": self.resources.put, "del": self.resources.delete,
             "post": self.resources.post,
             "import": self.resources.import_module,
+            "resolver": self._resolver,
             "submit": self.submit, "job-done": Future.done,
             "job-result": job_result,
         })
         self.root_scope.bindings.update(host_methods)
         self.loaded = False
         self.closed = False
+
+    def _resolver(self, mapping):
+        if self.closed:
+            raise RuntimeError("ScriptRunner is closed")
+        if self.services is None:
+            self.services = Services()
+            active_services.set(self.services)
+        return self.services.create(mapping)
 
     @property
     def source_dir(self):
@@ -147,6 +158,7 @@ class ScriptRunner:
             frame.meta["source_dir"] = str(path.parent)
             frame.meta["source_path"] = str(source_path)
         token = active_metadata.set(self._metadata)
+        services = active_services.set(self.services)
         try:
             initializing = not self.loaded
             self._initialize()
@@ -172,6 +184,7 @@ class ScriptRunner:
                                        error, "error_token", None,
                                    ))
         finally:
+            active_services.reset(services)
             active_metadata.reset(token)
         return ExecutionResult("ok", value, side_effects=list(frame.effects))
 
@@ -182,6 +195,7 @@ class ScriptRunner:
         if self.closed:
             raise RuntimeError("ScriptRunner is closed")
         token = active_metadata.set(self._metadata)
+        services = active_services.set(self.services)
         try:
             self._initialize()
             frame, _ = self._frame()
@@ -189,17 +203,19 @@ class ScriptRunner:
             exports = self.resources.import_module(target, scope=frame)
             return PublicModule(self, exports)
         finally:
+            active_services.reset(services)
             active_metadata.reset(token)
 
     def submit(self, operation, args=(), *, scope=None):
         self.resources.check_host_thread()
         if self.closed:
             raise RuntimeError("ScriptRunner is closed")
-        if self.resources.worker is None:
+        scope = self.scope if scope is None else scope
+        worker = self.resources.worker
+        if worker is None and not isinstance(operation, (Generic, Lambda)):
             raise RuntimeError(
                 "Background I/O is disabled (background_io=False)",
             )
-        scope = self.scope if scope is None else scope
         if isinstance(operation, str):
             operation = to_path(operation)
         if isinstance(operation, PathLiteral):
@@ -209,9 +225,22 @@ class ScriptRunner:
             if path.mode != "get":
                 raise TypeError("Expected an async function get-path")
             operation = get_path(convert_path(path, scope, None), scope)
-        return self.resources.worker.submit(operation, *args)
+        if isinstance(operation, Lambda):
+            operation = Generic([operation])
+        if isinstance(operation, Generic):
+            if not any(isinstance(fn, Transaction) for fn in operation.implementations):
+                raise TypeError("Expected a resolver transaction; SLIP tasks are deferred")
+            token = active_services.set(self.services)
+            try:
+                return operation(*args, scope=scope, submit=True)
+            finally:
+                active_services.reset(token)
+        return worker.submit(operation, *args)
 
     def close(self):
+        self.resources.check_host_thread()
+        if self.services is not None:
+            self.services.close()
         self.resources.close()
         self._metadata.cache_clear()
         self.closed = True

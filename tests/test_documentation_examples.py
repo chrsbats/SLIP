@@ -5,12 +5,12 @@ from dataclasses import dataclass
 import json
 from pathlib import Path
 import subprocess
-from types import SimpleNamespace
 
+import httpx
 import pytest
 
 from slip import PublicModule, ScriptRunner
-from slip.slip_core import Path as SlipPath, PathLiteral
+from slip.slip_core import Path as SlipPath, PathLiteral, Scope
 from slip.slip_syntax import parse
 
 
@@ -67,7 +67,7 @@ SLIP = extract_examples('slip')
 PYTHON = extract_examples('python')
 JSON = extract_examples('json')
 BASH = extract_examples('bash')
-ALL = SLIP + PYTHON + JSON + BASH
+ALL = SLIP + PYTHON + JSON + BASH + extract_examples('text')
 
 
 def documented(path, needle, occurrence=0):
@@ -111,18 +111,20 @@ def assertions():
 ASSERTIONS = assertions()
 
 
-@pytest.fixture
-def runner():
+@pytest.fixture(scope='module')
+def shared_runner():
     with ScriptRunner(background_io=False) as value:
         yield value
 
 
 def prepare_assertion(example, tmp_path):
     assert example.setup in {
-        None, 'math-module', 'three-file-module', 'item-host',
+        None, 'math-module', 'three-file-module', 'item-host', 'tick',
     }, example.test_id
     if example.setup == 'math-module':
-        (tmp_path / 'math.slip').write_text('value: 7')
+        (tmp_path / 'math.slip').write_text(documented(
+            'docs/02 SLIP Programs.md', 'mul: fn {a, b} [a * b]',
+        ))
     elif example.setup == 'three-file-module':
         (tmp_path / 'combat.slip').write_text(documented(
             'docs/02 SLIP Programs.md',
@@ -131,12 +133,6 @@ def prepare_assertion(example, tmp_path):
         (tmp_path / 'world.slip').write_text(documented(
             'docs/02 SLIP Programs.md', 'apply-damage: core-function',
         ))
-    registry = {'id:item-1': {
-        '__slip__': {'type': 'scope', 'prototype': 'Item'}, 'id': 'id:item-1',
-    }}
-    result = ScriptRunner(host_data=registry.__getitem__, background_io=False)
-    result.source_dir = str(tmp_path)
-    return result
 
 
 def assert_equal(actual, expected):
@@ -154,18 +150,31 @@ def assert_equal(actual, expected):
         assert actual == expected
 
 
-@pytest.mark.parametrize('case', ASSERTIONS,
-                         ids=lambda case: case[0].test_id)
-def test_documentation_assertion(case, tmp_path):
-    example, source, expectation = case
-    with prepare_assertion(example, tmp_path) as runner:
+class TestDocumentationAssertions:
+    @pytest.fixture(scope='class')
+    def shared_runner(self):
+        registry = {'id:item-1': {
+            '__slip__': {'type': 'scope', 'prototype': 'Item'}, 'id': 'id:item-1',
+        }}
+        with ScriptRunner(host_data=registry.__getitem__, background_io=False) as value:
+            yield value
+
+    @pytest.mark.parametrize('case', ASSERTIONS,
+                             ids=lambda case: case[0].test_id)
+    def test_documentation_assertion(self, case, tmp_path, runner):
+        example, source, expectation = case
+        prepare_assertion(example, tmp_path)
+        runner.source_dir = str(tmp_path)
+        if example.setup == 'tick':
+            source = documented('docs/02 SLIP Programs.md',
+                                'amount: amount, hp: next') + '\n' + source
         result = runner.handle_script(source)
-    assert result.status == 'ok', f'{example.test_id}: {result.error_message}'
-    with ScriptRunner(background_io=False) as runner:
+        assert result.status == 'ok', f'{example.test_id}: {result.error_message}'
+        runner.scope = Scope(parent=runner.root_scope)
         expected = runner.handle_script(expectation)
-    assert expected.status == 'ok', expected.error_message
-    assert expected.side_effects == []
-    assert_equal(result.value, expected.value)
+        assert expected.status == 'ok', expected.error_message
+        assert expected.side_effects == []
+        assert_equal(result.value, expected.value)
 
 
 @pytest.mark.parametrize('example', SLIP, ids=lambda value: value.test_id)
@@ -183,14 +192,9 @@ def test_documentation_python_example_parses(example):
 
 
 def write_command_module(tmp_path):
-    (tmp_path / 'command-api.slip').write_text('''
-        Persona: scope #{}
-        Item: scope #{}
-        take-method: fn {actor: Persona, object: Item, original-text} [
-            #[actor.name, object.name, original-text]
-        ]
-        take: command take-method |public
-    ''')
+    (tmp_path / 'command-api.slip').write_text(documented(
+        'docs/03 SLIP Advanced.md', 'take-method: fn {actor: Persona',
+    ))
 
 
 @pytest.mark.parametrize(
@@ -198,28 +202,11 @@ def write_command_module(tmp_path):
     ids=lambda value: value.test_id,
 )
 def test_documentation_python_example_executes(example, tmp_path, monkeypatch):
-    assert example.setup in {None, 'command-module', 'command-session'}
+    assert example.setup in {None, 'command-module'}
     namespace = {'__name__': '__main__'}
     if example.setup:
         write_command_module(tmp_path)
         monkeypatch.chdir(tmp_path)
-    if example.setup == 'command-session':
-        registry = {
-            'id:persona.1': {
-                '__slip__': {'type': 'scope', 'prototype': 'Persona'},
-                'name': 'Ada',
-            },
-            'id:item.apple.1': {
-                '__slip__': {'type': 'scope', 'prototype': 'Item'},
-                'name': 'apple',
-            },
-        }
-        runner = ScriptRunner(host_data=registry.__getitem__,
-                              background_io=False)
-        runner.source_dir = str(tmp_path)
-        namespace.update(commands=runner.import_public_module(
-            'file://command-api.slip',
-        ), session=SimpleNamespace(actor_id='id:persona.1'))
     try:
         exec(compile(example.source, example.test_id, 'exec'), namespace)
         result = namespace.get('result')
@@ -250,7 +237,11 @@ def test_documentation_bash_example_parses(example):
     ids=lambda value: value.test_id,
 )
 def test_documentation_runtime_error_example_fails(example, runner):
-    assert runner.handle_script(example.source).status == 'err'
+    result = runner.handle_script(example.source)
+    assert result.status == 'err'
+    if 'choose `ice`' in example.source:
+        diagnostic = documented('docs/02 SLIP Programs.md', 'args: (path)')
+        assert diagnostic in result.error_message
 
 
 @pytest.mark.parametrize('path, needle, expected, setup, occurrence', [
@@ -272,6 +263,14 @@ def test_documentation_runtime_error_example_fails(example, runner):
      ['Jaina'], '', 0),
     ('docs/01 SLIP Scripting.md', 'report: #{',
      {'count': 1, 'names': ['Jaina']}, '', 0),
+    ('docs/05 SLIP Concurrency.md', 'Bank: resolver #{accounts:',
+     [100, 30, True], '', 0),
+    ('docs/05 SLIP Concurrency.md', 'Bank: resolver #{balances:',
+     [[100, 90, 100, 50], 90, 60], '', 0),
+    ('docs/05 SLIP Concurrency.md', 'attach: fn {this: Bank}', [2, 1], '', 0),
+    ('docs/05 SLIP Concurrency.md', 'job: submit deposit', [110, 110], '', 0),
+    ('docs/Appendix C - Design Philosophy.md', 'Combat: resolver #{ hp:',
+     ['room.square', 90, True], '', 0),
     ('docs/03 SLIP Advanced.md', 'res: run [\n  x: 1', 3, '', 0),
     ('docs/03 SLIP Advanced.md', 'call add #[1, 2]', 3, '', 0),
     ('docs/03 SLIP Advanced.md', "p: to-path 'a.b'", True, '', 0),
@@ -338,9 +337,9 @@ def test_part_one_stdout_and_file_workflow(runner, tmp_path):
     assert result.value == 120
     assert result.side_effects == [{'topics': ['stdout'],
                                    'message': 'Karl has 120 HP'}]
-    (tmp_path / 'input.json').write_text(json.dumps({'players': [
-        {'name': 'Karl', 'hp': 120}, {'name': 'Jaina', 'hp': 45},
-    ]}))
+    (tmp_path / 'input.json').write_text(documented(
+        'docs/01 SLIP Scripting.md', '{"players":',
+    ))
     runner.source_dir = str(tmp_path)
     result = runner.handle_script(documented(
         'docs/01 SLIP Scripting.md', '-- Read JSON.',
@@ -348,6 +347,88 @@ def test_part_one_stdout_and_file_workflow(runner, tmp_path):
     assert result.status == 'ok', result.error_message
     assert result.value == {'wounded-count': 1, 'names': ['Jaina']}
     assert json.loads((tmp_path / 'out.json').read_text()) == result.value
+    result = runner.handle_script(documented(
+        'docs/01 SLIP Scripting.md', 'first-name: file://input.json',
+    ))
+    assert result.status == 'ok', result.error_message
+    assert result.value == 'Karl'
+
+
+@pytest.mark.parametrize('status', [200, 503])
+def test_roster_http_reads_match_file_shape(status, tmp_path):
+    guide = 'docs/01 SLIP Scripting.md'
+    url = 'http://api.example.com/players.json'
+    roster = json.loads(documented(guide, '{"players":'))
+    body = roster if status == 200 else {'message': 'Unavailable'}
+    requests = []
+
+    def serve(request):
+        requests.append((request.method, str(request.url)))
+        return httpx.Response(status, json=body, headers={'ETag': '"v2"'})
+
+    output = tmp_path / 'out.json'
+    output.write_text('{"names": ["previous"]}')
+    with httpx.Client(transport=httpx.MockTransport(serve)) as client:
+        with ScriptRunner(http_client=client, background_io=False) as runner:
+            runner.source_dir = str(tmp_path)
+            if status == 200:
+                for needle, names in [('resp: ' + url + '\n', ['Karl', 'Jaina']),
+                                      ('names: ' + url, ['Karl'])]:
+                    read = runner.handle_script(documented(guide, needle))
+                    assert read.status == 'ok', read.error_message
+                    assert read.value == names
+
+            saved = runner.handle_script(documented(guide, 'request: do [ ' + url))
+            assert saved.status == 'ok', saved.error_message
+            if status == 200:
+                assert json.loads(output.read_text()) == {'names': ['Karl', 'Jaina']}
+                assert saved.side_effects == []
+            else:
+                assert json.loads(output.read_text()) == {'names': ['previous']}
+                assert '503' in saved.side_effects[0]['message']
+                assert runner.handle_script('request.error.protocol-status').value == 503
+
+            full = runner.handle_script(documented(guide, url + '#(response-mode:'))
+            assert full.status == 'ok', full.error_message
+            expected = ['Karl', 'Jaina'] if status == 200 else 'Request failed with HTTP status 503'
+            assert [event['message'] for event in full.side_effects] == ['"v2"', expected]
+    assert requests == [('GET', url)] * (4 if status == 200 else 2)
+
+
+def test_advanced_xml_stock_read():
+    def receive(request):
+        assert request.method == 'GET'
+        assert str(request.url) == 'https://example.test/stock'
+        return httpx.Response(200, headers={'Content-Type': 'application/xml'},
+                              text='<stock><sku>A7</sku></stock>')
+
+    with httpx.Client(transport=httpx.MockTransport(receive)) as client:
+        with ScriptRunner(http_client=client, background_io=False) as runner:
+            result = runner.handle_script(documented(
+                'docs/03 SLIP Advanced.md', 'reply.stock.sku',
+            ))
+    assert result.status == 'ok', result.error_message
+    assert result.value == 'A7'
+
+
+def test_advanced_order_post():
+    requests = []
+
+    def receive(request):
+        requests.append(request)
+        return httpx.Response(201, json={'order': 42})
+
+    with httpx.Client(transport=httpx.MockTransport(receive)) as client:
+        with ScriptRunner(http_client=client, background_io=False) as runner:
+            result = runner.handle_script(documented(
+                'docs/03 SLIP Advanced.md', 'post api #{sku:',
+            ))
+    assert result.status == 'ok', result.error_message
+    assert result.value == {'order': 42}
+    request, = requests
+    assert request.method == 'POST'
+    assert request.headers['content-type'] == 'application/json'
+    assert json.loads(request.content) == {'sku': 'A7', 'quantity': 3}
 
 
 def test_best_practices_plain_function_and_local_rebinding(runner, tmp_path):
@@ -371,15 +452,15 @@ def test_best_practices_plain_function_and_local_rebinding(runner, tmp_path):
 
 def test_documented_guarded_dispatch_uses_path_literal_kinds(runner):
     result = runner.handle_script('\n'.join([
-        'Combat: scope #{hp: #{p1: 120}}',
+        'state: #{hp: #{p1: 120}}',
         documented(
             'docs/02 SLIP Programs.md',
-            'apply-damage: fn {this: Combat, target-id, amount, kind} [',
+            'apply-damage: fn {state, target-id, amount, kind} [',
         ),
         documented('docs/02 SLIP Programs.md', 'kind = `physical`'),
         documented('docs/02 SLIP Programs.md',
-                   'Combat |apply-damage "p1" 10 `physical`'),
-        'Combat.hp.p1',
+                   'state |apply-damage "p1" 10 `physical`'),
+        'state.hp.p1',
     ]))
     assert result.status == 'ok', result.error_message
     assert result.value == 90
@@ -387,10 +468,10 @@ def test_documented_guarded_dispatch_uses_path_literal_kinds(runner):
 
 def test_best_practices_dispatch_example(runner):
     result = runner.handle_script('\n'.join([
-        'Combat: scope #{hp: #{p1: 120}}',
+        'state: #{hp: #{p1: 120}}',
         documented('docs/04 SLIP Best Practices.md', 'kind = `fire`'),
-        "Combat |apply-damage 'p1' 10 `fire`",
-        'Combat.hp.p1',
+        "state |apply-damage 'p1' 10 `fire`",
+        'state.hp.p1',
     ]))
     assert result.status == 'ok', result.error_message
     assert result.value == 100
@@ -398,8 +479,8 @@ def test_best_practices_dispatch_example(runner):
 
 def test_best_practices_ref_and_cell_example(runner):
     result = runner.handle_script('\n'.join([
-        'Combat: scope #{hp: #{p1: 40}}',
-        documented('docs/04 SLIP Best Practices.md', 'p1-hp: ref `Combat::hp'),
+        'state: scope #{hp: #{p1: 40}}',
+        documented('docs/04 SLIP Best Practices.md', 'p1-hp: ref `state.hp'),
         '#[p1-hp, p1-wounded?]',
     ]))
     assert result.status == 'ok', result.error_message

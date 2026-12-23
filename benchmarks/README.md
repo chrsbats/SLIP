@@ -1,5 +1,50 @@
 # Warm SLIP measurements
 
+## Python 0.4.0 release comparison
+
+[Paired measurements](release_040.json) use the original twelve workloads,
+including ten before any resolver exists. The [earlier review](release_review.json)
+supplies frozen source edits and hashes for B0, Stage 1 and pre-resolver
+`dcac756`. Its rejection concerned an earlier working tree. To reproduce
+on the release checkout, write `driver` from `release_040.json` to
+`compare.py` in an empty temporary directory and run
+`uv run --no-sync python3 -B /absolute/path/to/compare.py` from the repo.
+The driver replaces `benchmarks/release_040.json`. Use `candidate_lf_hashes`
+to compare with Git blobs irrespective of checkout line endings.
+
+Each pair uses separate preloaded processes. For each workload the driver
+runs seven rounds of baseline, candidate, candidate, baseline, one batch
+at a time. The report includes raw ns per invocation, per-order medians,
+seven adjacent percentage differences per order, their median and median
+absolute deviation (MAD), separate setup, profiles and line traces.
+Positive means slower. These are historical comparisons, not isolated
+measurements of resolver overhead.
+
+**Review of changes over 5% in both orders.** The threshold calls for
+review, not automatic rejection. The final decision was to retain the
+corrected Code and shadow semantics with these costs:
+
+- Traversal vs B0: +10.25/+8.78%; vs Stage 1: +8.44/+9.09%.
+  The paired medians were +9.94/+8.24% and +7.59/+7.46%, with MAD
+  4.56/1.46 and 1.15/3.53 percentage points. One traversal now
+  constructs a fresh signature and parameter and enters 68 literal
+  getters. The binder must not leak shared mutable syntax; nested blocks
+  keep live names across edits. Prepared expressions are still reused.
+- Guard vs `dcac756`: +7.00/+7.03% (about 0.42 µs per invocation).
+  Paired medians +3.56/+6.33%, MAD 4.24/1.95 points. Guard selection
+  now enters `Generic.select` and checks transaction authority. No
+  resolver was created. The paired estimates are less consistent than
+  the ratios of medians. The profile cannot assign time to one change.
+- Deposit vs B0: +3.25/−0.65%; vs Stage 1: +5.68/−2.01%.
+  The reverse Stage 1 paired MAD was 15.25 points. No stable speed
+  conclusion follows. One deposit takes one turn and one signature match.
+  Shadows and publication replace undo; request records are released.
+
+Ordinary execution still tests reserved `this` and borrowed bindings
+2,002 times in the sum, checks private results 66 times in traversal,
+and checks ownership 20 times in the filtered update. Ordinary scripts
+do not enter a resolver queue or allocate resolver services.
+
 Run from the repository root:
 
 ```bash

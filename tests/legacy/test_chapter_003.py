@@ -69,11 +69,10 @@ from slip import ScriptRunner
     pytest.param("temp: scope #{x: 1}; ~temp.x; is-scope temp", True,
                  id="interpreter_preserves_lowercase_top_level_binding"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "ok", result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == "ok", result.error_message
+    assert result.value == expected
 
 
 def test_vectorized_elementwise_assignment_requires_matching_lengths():

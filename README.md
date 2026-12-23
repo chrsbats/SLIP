@@ -2,7 +2,7 @@
 
 ![alt text](https://img.shields.io/badge/Status-Alpha-orange.svg) ![alt text](https://img.shields.io/badge/Python-3.10%2B-blue.svg) ![alt text](https://img.shields.io/badge/Coverage-80%25-brightgreen.svg) ![alt text](https://img.shields.io/badge/License-Apache_2.0-blue.svg)
 
-SLIP is a general-purpose, embeddable scripting language with first-class code, signatures, scopes, and paths. It combines prototype inheritance, generic functions, and explicit state ownership in a small, composable programming model.
+SLIP is a programming language designed for domain modelling. It combines prototype inheritance, generic functions, and explicit state ownership in a small, composable programming model.
 
 Use it to write ordinary scripts, define your own control structures, or give an application its own domain-specific commands.
 
@@ -13,12 +13,13 @@ Use it to write ordinary scripts, define your own control structures, or give an
 This README introduces the language. For a practical guide, start with SLIP Scripting, then continue through SLIP Programs and SLIP Advanced. Use the references and design rationale as needed:
 
 - **[01 SLIP Scripting](<docs/01 SLIP Scripting.md>)** — Learn just enough SLIP to be productive quickly.
-- **[02 SLIP Programs](<docs/02 SLIP Programs.md>)** — Learn code organization, dispatch, testing, schemas, and program structure.
-- **[03 SLIP Advanced](<docs/03 SLIP Advanced.md>)** — Learn metaprogramming, host integration, background work, and explicit rehydration.
+- **[02 SLIP Programs](<docs/02 SLIP Programs.md>)** — Share rules across modules, use prototypes and dispatch, and test your program.
+- **[03 SLIP Advanced](<docs/03 SLIP Advanced.md>)** — Validate inputs, transform batches, inspect rules, and expose commands to Python.
+- **[04 SLIP Best Practices](<docs/04 SLIP Best Practices.md>)** — Keep rules easy to change.
+- **[05 SLIP Concurrency](<docs/05 SLIP Concurrency.md>)** — Overlap external I/O and coordinate competing requests with local resolvers.
 - **[Appendix A - StdLib Reference](<docs/Appendix A - StdLib Reference.md>)** — Check the current standard library surface.
 - **[Appendix B - SLIP Style Guide](<docs/Appendix B - SLIP Style Guide.md>)** — Follow the canonical formatting and idioms.
 - **[Appendix C - Design Philosophy](<docs/Appendix C - Design Philosophy.md>)** — Understand the "why" behind SLIP's design.
-- **[04 SLIP Best Practices](<docs/04 SLIP Best Practices.md>)** — Optional guidance for writing clear, maintainable, moddable SLIP.
 
 Then use the README paths as needed:
 
@@ -131,7 +132,7 @@ This is possible because SLIP is **homoiconic**. It allows for powerful, runtime
 
 Local SLIP execution is synchronous and runs to completion. Python owns scheduling, timers, and local state changes.
 
-**How it works:** Explicit `submit` calls run external I/O on one Runner-owned worker and return pollable native Futures. The interpreter never implicitly awaits a value. Local `task`/`sleep` suspension and resolver transaction authority remain deferred in this rewrite.
+**How it works:** Background I/O uses one runner-owned worker. Local [resolver transactions](<docs/05 SLIP Concurrency.md#what-does-a-resolver-do-for-me>) run sequentially per owner. An ordinary transaction call waits; `submit` returns a pollable native Future. Local `task`/`sleep` suspension remains deferred.
 
 ---
 
@@ -139,7 +140,7 @@ Local SLIP execution is synchronous and runs to completion. Python owns scheduli
 
 SLIP's simplicity is the result of a deep architectural choice: it revisits three fundamental assumptions of conventional language design.
 
-1.  **A "Dumb" Parser, a "Smart" Evaluator:** The parser creates a direct, 1:1 representation of the code. All semantic intelligence (including the left-to-right evaluation of infix operators) resides in the evaluator. This eliminates operator precedence and the need for most special-case grammar rules.
+1.  **Source order:** The parser preserves groups and paths. Binding captures known functions and recognizes infix aliases. The evaluator reads live values and applies calls from left to right.
 
 2.  **Paths, Not Symbols:** The `path` is the language's true primitive for identity and location. A "symbol" is just a path with one segment. This unifies variable lookup, member access, and data queries into a single, powerful mechanism.
 
@@ -190,7 +191,7 @@ This project is a **stable alpha**. The Python implementation is the active refe
     uv sync --extra dev
     ```
 
-3.  **Run a script file:**
+3.  **Run a script file:** Save `print 'Hello, SLIP'` in `test.slip`, then run:
     ```bash
     uv run python3 slip.py test.slip
     ```

@@ -42,11 +42,10 @@ from slip import ScriptRunner
                      {'name': 'Grace', 'active': False},
                  ], id="nested_optional_defaults_and_false"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 def test_nested_errors_keep_field_order_and_structured_failure():

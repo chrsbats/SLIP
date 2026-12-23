@@ -20,17 +20,16 @@ from slip.slip_syntax import format_source, parse
     ("\n    \\nHello.\\n\n", "\nHello.\n"),
     ("\n      Hello.  \n        Welcome.\n", "Hello.  \n  Welcome."),
 ])
-def test_string_content_and_source_round_trip(delimiter, content, expected):
+def test_string_content_and_source_round_trip(runner, delimiter, content, expected):
     source = delimiter + content + delimiter
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "ok", result.error_message
-        assert result.value == expected
-        assert type(result.value) is (str if delimiter == "'" else IString)
-        printed = format_source(parse(source))
-        restored = runner.handle_script("run " + printed)
-        assert restored.status == "ok", restored.error_message
-        assert restored.value == expected
+    result = runner.handle_script(source)
+    assert result.status == "ok", result.error_message
+    assert result.value == expected
+    assert type(result.value) is (str if delimiter == "'" else IString)
+    printed = format_source(parse(source))
+    restored = runner.handle_script("run " + printed)
+    assert restored.status == "ok", restored.error_message
+    assert restored.value == expected
 
 
 def test_single_quotes_disable_interpolation_while_sharing_escapes():
@@ -48,13 +47,12 @@ def test_single_quotes_disable_interpolation_while_sharing_escapes():
     "\nHello.\n", "   first\n      second\n", "\n\n", "  ",
     "quote'\"\\\t\r", "\\n",
 ])
-def test_printing_string_data_preserves_whitespace_and_type(string_type, text):
+def test_printing_string_data_preserves_whitespace_and_type(runner, string_type, text):
     value = string_type(text)
-    with ScriptRunner() as runner:
-        result = runner.handle_script(format_source(value))
-        assert result.status == "ok", result.error_message
-        assert result.value == value
-        assert type(result.value) is string_type
+    result = runner.handle_script(format_source(value))
+    assert result.status == "ok", result.error_message
+    assert result.value == value
+    assert type(result.value) is string_type
 
 
 def test_file_loaded_strings_preserve_layout_and_escapes_on_cached_reads(

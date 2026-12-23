@@ -68,6 +68,17 @@ SLIP uses distinct naming conventions to signal the intended role of a value.
     UserID: {string or int}
     ```
 
+*   **`PascalCase` for Named Resolver Services:** Use the service name in transaction signatures, as in `this: CentralBank`. Use `kebab-case` for variables and parameters that refer to the service.
+    ```slip
+    CentralBank: resolver #{balance: 100}
+    deposit: fn {this: CentralBank, amount} [this.balance: + amount]
+
+    customer-bank: CentralBank
+    customer-bank |deposit 20
+    CentralBank.balance
+    -- => 120
+    ```
+
 *   **`UPPER-KEBAB-CASE` for Application Constants:** Use `UPPER-KEBAB-CASE` for fixed values specific to an application or domain.
     ```slip
     -- Correct
@@ -77,7 +88,7 @@ SLIP uses distinct naming conventions to signal the intended role of a value.
 
 *   **`kebab-case` for Core Aliases:** Core library aliases that read like language words use `kebab-case`. This aligns them with built-in literals like `true` and `none`.
     ```slip
-    -- Correct (in core.slip)
+    -- Status names stand for path literals.
     ok: `ok`
     err: `err`
 
@@ -174,9 +185,12 @@ Code blocks and statements should be formatted for maximum readability.
 *   **Refinement with `|where` (default style):** Put a `|where` clause inside the function signature when it makes a dispatch rule clearer.
     ```slip
     -- Correct
+    Combat: resolver #{hp: 100}
     apply-damage: fn {this: Combat, amount |where amount > 0} [
         this.hp: this.hp - amount
     ]
+    Combat |apply-damage 10
+    -- => 90
     ```
 
 *   **Function Calls:** Arguments to functions are separated by spaces.
@@ -184,10 +198,10 @@ Code blocks and statements should be formatted for maximum readability.
     ```slip
     add 10 20      -- Correct
     (add 10 20)    -- Correct
-    add 10, 20     -- Wrong: `add` receives only one argument.
+    add 10, 20     -- Wrong: a comma cannot separate call arguments.
     ```
 
-*   Call formatting is line-aware (no special forms). Keep calls on one line when all parts render as single-line. If any argument renders multi-line, keep the head and any consecutive single-line args on the first line; put each remaining argument on its own line at the current indentation. The block/list/dict printers handle the indentation of their contents.
+*   Keep short calls on one line. For multiline blocks, keep the opening bracket with the call and join adjacent branches with `] [`. A newline between arguments can end the expression.
     ```slip
     cond: true
     then: "yes"
@@ -223,23 +237,15 @@ Code blocks and statements should be formatted for maximum readability.
     x: 10
     ```
 
-*   **Executable Results:** Put `-- =>` immediately after an expression when the documentation states its result. Every active marker is executed by the documentation test suite.
+*   **Results:** `-- =>` shows the expected value of the preceding expression.
     ```slip
     10 + 5
     -- => 15
     ```
 
-    For a multiline value, put the opening form after `-- =>` and continue it with consecutive comment lines.
-
-    Python fences are executed by default. If a Python example is intentionally a fragment that depends on surrounding code, mark it explicitly:
-
-    ```html
-    <!-- slip-test: fragment -->
-    ```
-
 ## Metadata and Configuration
 
-*   **Persistent Metadata (`.meta`):** Use standard property access on the reserved `.meta` property to set documentation and other persistent metadata.
+*   **Object metadata (`.meta`):** Keep documentation on the scope rather than mixing it with application fields.
     ```slip
     -- Correct
     Character: scope #{}
@@ -249,7 +255,7 @@ Code blocks and statements should be formatted for maximum readability.
 *   **Transient Configuration (`#(...)`):** Use the `#(...)` block immediately following a path to provide one-time configuration for an operation.
     ```slip
     -- Correct
-    result: api/call#(timeout: 5)
+    result: https://example.test/data#(timeout: 5; retries: 0)
     ```
 
 ## Parentheses

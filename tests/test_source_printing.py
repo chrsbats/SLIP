@@ -14,6 +14,8 @@ from slip.slip_library import SOURCE, library_scope
     "[]; [x + 1]; [x: 1; x + 2]; (1 + 2); (x: 1; x)",
     "#[]; #{}; #[1, 'x', [y]]; #{'a.b': 1, nested: #[false, none]}",
     "fn {x: `number`, rest... |where x > 0} [x + 1]",
+    "fn {x: int |where x > 0 -> int} [x]",
+    "example echo {x: 'a |where b' -> 'a |where b'}",
     "fn {this: Character, amount} [this.hp: - amount; this.hp]",
     "x: 1; /x; |map; ~obj.x; `obj.x:`; `~obj.x`; `|map`",
     "items[1]; items[(index + 1)].name; data(key); .hp",
@@ -103,9 +105,8 @@ def test_printer_rejects_runtime_objects_without_a_source_literal():
 
 
 @pytest.mark.parametrize("number", [1e-20, 1e20, 0.0, 1.0, -0.0])
-def test_float_source_preserves_values_without_exponent_syntax(number):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(syntax.format_source(number))
-        assert result.status == "ok", result.error_message
-        assert type(result.value) is float and result.value == number
-        assert math.copysign(1, result.value) == math.copysign(1, number)
+def test_float_source_preserves_values_without_exponent_syntax(runner, number):
+    result = runner.handle_script(syntax.format_source(number))
+    assert result.status == "ok", result.error_message
+    assert type(result.value) is float and result.value == number
+    assert math.copysign(1, result.value) == math.copysign(1, number)

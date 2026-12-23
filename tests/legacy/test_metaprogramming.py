@@ -61,11 +61,10 @@ from slip import ScriptRunner
                  'run-with [(inject my-var) + my-var] s', 8,
                  id="inject_reads_caller"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 def test_file_loaded_inject_statement_splice_and_argument_splice(tmp_path):
@@ -105,10 +104,9 @@ def test_file_loaded_inject_reads_caller_and_writes_target(tmp_path):
 
 
 @pytest.mark.parametrize('target', ["'zero'", '`zero`'])
-def test_dynamic_zero_arity_call_uses_the_same_invocation_rule(target):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(
-            'zero: fn {} [42]; call ' + target + ' #[]',
-        )
-        assert result.status == 'ok', result.error_message
-        assert result.value == 42
+def test_dynamic_zero_arity_call_uses_the_same_invocation_rule(runner, target):
+    result = runner.handle_script(
+        'zero: fn {} [42]; call ' + target + ' #[]',
+    )
+    assert result.status == 'ok', result.error_message
+    assert result.value == 42

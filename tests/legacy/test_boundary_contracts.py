@@ -20,23 +20,22 @@ def test_reserved_metadata_is_readable_but_not_a_binding(source):
 
 @pytest.mark.parametrize('code', ["'invalid'", '`invalid`'])
 @pytest.mark.parametrize('captured', [False, True])
-def test_domain_failure_tokens_messages_and_data(code, captured):
+def test_domain_failure_tokens_messages_and_data(runner, code, captured):
     source = 'fail ' + code + " #{field: 'name'}"
-    with ScriptRunner() as runner:
-        result = runner.handle_script('do [' + source + ']' if captured
-                                      else source)
-        if captured:
-            assert result.status == 'ok', result.error_message
-            assert result.value['status'] == PathLiteral(Path(['err']))
-            error = result.value['error']
-        else:
-            assert result.status == 'err'
-            error = result.error
-        assert error['kind'] == PathLiteral(Path(['domain']))
-        assert error['code'] == PathLiteral(Path(['invalid']))
-        assert error['message'] == 'invalid'
-        assert error['data'] == {'field': 'name'}
-        assert result.side_effects == []
+    result = runner.handle_script('do [' + source + ']' if captured
+                                  else source)
+    if captured:
+        assert result.status == 'ok', result.error_message
+        assert result.value['status'] == PathLiteral(Path(['err']))
+        error = result.value['error']
+    else:
+        assert result.status == 'err'
+        error = result.error
+    assert error['kind'] == PathLiteral(Path(['domain']))
+    assert error['code'] == PathLiteral(Path(['invalid']))
+    assert error['message'] == 'invalid'
+    assert error['data'] == {'field': 'name'}
+    assert result.side_effects == []
 
 
 def test_generated_prototype_can_complete_a_forward_annotation():
@@ -61,7 +60,7 @@ def test_generated_prototype_can_complete_a_forward_annotation():
     ('saved: fn {} [operand.value]; none', None, 0),
 ])
 def test_host_properties_are_live_and_read_only_when_consumed(
-    expression, expected, reads,
+    runner, expression, expected, reads,
 ):
     class Operand:
         def __init__(self):
@@ -73,12 +72,11 @@ def test_host_properties_are_live_and_read_only_when_consumed(
             return 7
 
     operand = Operand()
-    with ScriptRunner() as runner:
-        runner.root_scope['operand'] = operand
-        result = runner.handle_script(expression)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
-        assert operand.reads == reads
+    runner.root_scope['operand'] = operand
+    result = runner.handle_script(expression)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
+    assert operand.reads == reads
 
 
 @pytest.mark.parametrize(('expression', 'expected'), [
@@ -91,31 +89,28 @@ def test_host_properties_are_live_and_read_only_when_consumed(
     ("call logical-and #[true, 7]", 7),
     ("call logical-or #[false, 7]", 7),
 ])
-def test_lazy_logical_helpers_and_stored_aliases(expression, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script('''
-            operation: |logical-and
-            apply: fn {operation, value} [
-                operation value (emit 'unexpected' 1)
-            ]
-        ''' + expression)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
-        assert result.side_effects == []
-        assert runner.root_scope['contains'] is \
-            runner.root_scope['core-contains']
+def test_lazy_logical_helpers_and_stored_aliases(runner, expression, expected):
+    result = runner.handle_script('''
+        operation: |logical-and
+        apply: fn {operation, value} [
+            operation value (emit 'unexpected' 1)
+        ]
+    ''' + expression)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
+    assert result.side_effects == []
+    assert runner.root_scope['contains'] is runner.root_scope['core-contains']
 
 
 @pytest.mark.parametrize('expression', [
     'true and frame.op', 'false or frame.op',
 ])
-def test_selected_logical_operands_consume_shadowed_alias_data(expression):
-    with ScriptRunner() as runner:
-        result = runner.handle_script('''
-            op: |core-add
-            probe: fn {} [
-                foreach {op} #[true] [none]
-                frame: current-scope
-        ''' + expression + ']\nprobe')
-        assert result.status == 'ok', result.error_message
-        assert result.value is True
+def test_selected_logical_operands_consume_shadowed_alias_data(runner, expression):
+    result = runner.handle_script('''
+        op: |core-add
+        probe: fn {} [
+            foreach {op} #[true] [none]
+            frame: current-scope
+    ''' + expression + ']\nprobe')
+    assert result.status == 'ok', result.error_message
+    assert result.value is True

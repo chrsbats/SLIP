@@ -215,12 +215,12 @@ rules:
 
   operator_segment:
     ast: { tag: "name", leaf: true }
-    # Match single '-' only if it's not the start of a '--' comment.
-    regex: '(\*\*|!=|>=|<=|[+*=/><]|-(?!-))'
+    # Leave comments and signature return arrows to the enclosing grammar.
+    regex: '(\*\*|!=|>=|<=|[+*=/><]|-(?![->]))'
 
   name_segment:
     ast: { tag: "name", leaf: true }
-    regex: '[a-zA-Z0-9_-]+(?:\.\.\.|\?)?'
+    regex: '(?!->)[a-zA-Z0-9_-]+(?:\.\.\.|\?)?'
 
   dot_name_segment:
     ast: { tag: "name", leaf: true }

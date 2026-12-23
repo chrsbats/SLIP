@@ -1,14 +1,8 @@
 # SLIP Programs
 
-As your scripts grow, you will eventually run into the limits of a single file. This guide introduces tools for organizing code into multiple files, sharing behavior through prototypes, and centralizing authority with resolvers.
-
-The basic progression in this guide is:
-
-1. split code across files
-2. share behavior cleanly
-3. centralize ownership of important state
-4. derive read-only values from that state
-5. replace brittle conditional logic with rules and tests
+Suppose your script now handles combat, movement and a status display.
+Changing how damage works shouldn't mean editing the display or hunting
+through movement code. Start by giving each rule a home.
 
 ---
 
@@ -18,14 +12,28 @@ The basic progression in this guide is:
 
 **The Solution:** Split your code into modules and use `import`.
 
-Start with the smallest useful form:
+Save these definitions in `math.slip`:
 
+```slip
+add: fn {a, b} [a + b]
+mul: fn {a, b} [a * b]
+value: 7
+```
+
+In a second file in the same directory, write:
+
+<!-- slip-test: setup=math-module -->
 ```slip
 math: import `file://math.slip`
 result: math.add 10 20
+-- => 30
 ```
 
-When you `import` a module, SLIP gives you a **fresh shadow scope** over that module's exports.
+The first import runs the file. Later imports in the same runner reuse
+its definitions. Each gets a **shadow scope**: a place to put your own
+names that looks in the module for anything you haven't defined locally.
+Shared nested objects are still shared, so replacing `math.value` is
+different from editing a field inside a shared object.
 
 That detail matters because it supports one of SLIP's core design ideas:
 
@@ -33,14 +41,10 @@ That detail matters because it supports one of SLIP's core design ideas:
 >
 > If you want different behavior in a local context, rebind names in that local context. Do not rely on changing shared definitions at a distance.
 
-In practice, this means:
+For example, if you want a one-point bonus just in this file, define
+a local `add` that calls the original:
 
-- imported code is a source of definitions
-- local customization stays local
-- one import can be adapted without silently changing another import somewhere else
-
-So when you want to customize imported behavior for testing or composition, the normal move is to **shadow** names in your local scope or in a wrapper scope.
-
+<!-- slip-test: setup=math-module -->
 ```slip
 math: import `file://math.slip`
 
@@ -51,6 +55,7 @@ result: math.add 10 20
 add: fn {a, b} [ math.add a b + 1 ]
 
 result2: add 10 20
+-- => 31
 ```
 
 ### 1.1 Import forms
@@ -67,11 +72,20 @@ spatial: import "file://spatial.slip"
 
 Rule of thumb: use `file://...` to make imports relative to the current script or module directory.
 
+If you already have a block of definitions, import the Code directly
+to keep its names in a separate namespace:
+
+```slip
+pricing: import [rate: 3; price: fn {n} [n * rate]]
+pricing.price 4
+-- => 12
+```
+
 Tips:
 
 - Bind imported modules to `kebab-case` names. They are namespaces, not types.
 - Avoid cyclic imports. A common pattern is: `main.slip` imports `world.slip`, and `world.slip` imports subsystem modules.
-- Keep module locators static. Don't build them dynamically unless you are doing something explicitly advanced.
+- Keep module locators static unless you need to choose a module at runtime.
 
 ### 1.2 Customize locally
 
@@ -108,18 +122,41 @@ math1.value: 100
 
 Treat imported modules as providers of definitions. Adapt them by rebinding locally.
 
-Known callable bindings are retained by functions already defined in that context.
-Define a wrapper or a new function in the shadowing context to use its replacement.
-Capturing keeps the callable object itself: adding methods to the same generic
-remains visible through its references. Assigning a different callable to a name
-does not redirect existing captures.
+### When are function bindings chosen?
 
-Ordinary assignment retains the evaluated value and its normal reference identity.
-Function parameters, locally introduced bindings, and member values remain live.
-Names not yet bound when a function is defined resolve when executed, supporting
-recursive and forward calls. Code values remain editable data; defining a function
-from Code establishes its callable-binding boundary. Explicit `run` and `run-with`
-retain their documented execution scopes.
+If you change a rule, what happens to functions that already use it?
+`core-function` gets a function by its quoted name without calling it.
+Here two reports capture different operations, but both read today's rate:
+
+```slip
+rate: 1
+adjust: core-function `add`
+first: fn {amount} [adjust amount rate]
+adjust: core-function `sub`
+second: fn {amount} [adjust amount rate]
+rate: 2
+#[first 10, second 10]
+-- => #[12, 8]
+```
+
+Functions capture known function names and operators at definition time.
+Replacing a name doesn't redirect existing captures. A name not yet defined
+is looked up at execution, so a function can call itself or a later definition.
+
+Parameters and data operands are read when the function runs. Member access reads
+the current object, including a replacement object. Callable parameters use the
+function supplied for that invocation:
+
+```slip
+apply: fn {operation, value} [operation value]
+inc: fn {value} [value + 1]
+dec: fn {value} [value - 1]
+
+#[apply inc 10, apply dec 10]
+-- => #[11, 9]
+```
+
+`apply inc 10` passes `inc` itself. `operation value` calls it.
 
 ### 1.3 A minimal project layout
 
@@ -176,22 +213,52 @@ Use modules to separate concerns, and customize imported behavior by shadowing l
 
 ---
 
-## How do I structure larger programs?
+## What if two modules need the same state?
 
-A good default progression is:
+Pass the same dictionary to both. Assignment keeps the object. Replacing
+a field changes future reads of that field, but doesn't redirect an
+earlier reference. Use `copy` for a separate outer container or `clone`
+when an experiment must also have its own nested data.
 
-- start with plain functions and plain data
-- split code into modules with `import`
-- introduce prototypes when you want shared defaults and behavior
-- introduce resolvers when you want one place to own important state
+```slip
+state: #{hp: #{p1: 120}}
+saved: state.hp
+preview: clone state
+shallow: copy state
+shallow.hp.p1: 90
+state.hp: #{p1: 50}
+#[saved.p1, preview.hp.p1, state.hp.p1]
+-- => #[90, 120, 50]
+```
 
-In practice, that usually means:
+When only one branch needs a deep copy, use `::` in the path. It reads
+the selected value first, then copies it. You can edit the copy but
+can't use `::` in a write or deletion.
 
-- use plain modules for code organization
-- use prototypes for shared defaults and type-shaped behavior
-- use resolvers for authoritative state
+```slip
+order: #{shipping: #{city: 'York'}, lines: #[1, 2]}
+trial: order::shipping
+trial.city: 'Leeds'
+#[trial.city, order.shipping.city]
+-- => #['Leeds', 'York']
+```
 
-The next question is usually: how do I share state and behavior without copying the same fields and helpers everywhere?
+If damage and healing both need the same limits, put the check in one
+function. Use `do` when the caller can recover from a refusal. `do`
+captures failures; it doesn't undo earlier writes.
+
+```slip
+damage: fn {state, id, amount} [
+    if [amount <= 0] [fail `invalid` #{amount: amount}]
+    next: state.hp[id] - amount
+    if [next < 0] [next: 0]
+    state.hp[id]: next
+]
+state: #{hp: #{p1: 20}}
+bad: do [damage state 'p1' -5]
+#[bad.error.code, state.hp.p1, damage state 'p1' 30]
+-- => #[`invalid`, 20, 0]
+```
 
 ---
 
@@ -203,6 +270,10 @@ The next question is usually: how do I share state and behavior without copying 
 
 ### 2.1 Define a prototype
 
+A **scope** holds named values and can supply defaults to other scopes.
+`scope` adds metadata to the dictionary you give it. Use `create` for a
+new object that looks up missing fields on its prototype.
+
 ```slip
 Character: scope #{
   hp: 100
@@ -212,11 +283,40 @@ Character: scope #{
 
 ### 2.2 Create instances that inherit
 
+Use `inherit` to link an existing scope to its parent once. Here a
+player inherits from `Player`, which in turn inherits from `Character`.
+`is-a` follows the chain.
+
 ```slip
 Player: scope #{} |inherit Character
 
 p: create Player
 #[ p.hp, p.stamina, is-a p Character ]
+```
+
+The result is `#[100, 100, true]`. To see what a player has customized,
+use `keys` for local fields. Membership and ordinary reads also see
+inherited fields. Deleting a local override reveals the default again:
+
+```slip
+Character: scope #{hp: 100}
+p: create Character
+p.hp: 80
+overrides: keys p
+~p.hp
+#[overrides, keys p, 'hp' in p, p.hp]
+-- => #[#['hp'], #[], true, 100]
+```
+
+Setting `p.hp` shadows the inherited value. It doesn't change `Character.hp`.
+Use `with` to configure an existing instance and get it back:
+
+```slip
+Character: scope #{hp: 100}
+p: create Character
+p |with [hp: 80]
+#[p.hp, Character.hp, is-a p Character]
+-- => #[80, 100, true]
 ```
 
 ### 2.3 Add behavior with free functions
@@ -230,6 +330,10 @@ This keeps data (prototypes/scopes) and behavior (functions) loosely coupled.
 
 #### Example: behavior for `Player`
 
+How do you keep `heal` from accepting just any object? Write
+`p: Player` in the signature. Here the colon says what kind of
+argument `p` accepts. It doesn't assign a value to `p`.
+
 ```slip
 -- Prototype
 Character: scope #{
@@ -239,7 +343,7 @@ Character: scope #{
 
 Player: scope #{} |inherit Character
 
- -- Free function dispatching on the receiver type
+-- Free function dispatching on the receiver type
 heal: fn {p: Player, amount} [
   p.hp: p.hp + amount
   return p.hp
@@ -247,11 +351,18 @@ heal: fn {p: Player, amount} [
 
 p: create Player
 p |heal 10
+-- => 110
 ```
 
-You can define multiple implementations with the same name; dispatch chooses the best match:
+Now suppose players heal twice as fast as other characters. Give `heal`
+two implementations, called **methods**. Together they form a **generic
+function**. Dispatch chooses the closest matching prototype. Adding a
+method to the same function is visible even to callers that captured it.
 
 ```slip
+Character: scope #{hp: 100}
+Player: scope #{} |inherit Character
+
 heal: fn {c: Character, amount} [
   c.hp: c.hp + amount
   return c.hp
@@ -267,6 +378,7 @@ c: create Character
 p: create Player
 
 #[ c |heal 10, p |heal 10 ]
+-- => #[110, 120]
 ```
 
 ### 2.4 Configure an instance fluently
@@ -282,6 +394,7 @@ p.hp
 
 Once you are using scopes, a wrapper scope can customize one dependency while keeping the rest unchanged:
 
+<!-- slip-test: setup=math-module -->
 ```slip
 math: import `file://math.slip`
 
@@ -290,6 +403,7 @@ better-math.add: fn {a, b} [ math.add a b + 1 ]
 better-math.mul: core-function `math.mul`
 
 #[ better-math.add 2 3, better-math.mul 2 3 ]
+-- => #[6, 6]
 ```
 
 This is structured shadowing: reuse most of the imported module, but replace the names you need locally.
@@ -302,218 +416,6 @@ Use prototypes when many values share the same defaults or behavior shape.
 - `inherit` links related prototypes
 - free functions keep behavior separate from data while still dispatching cleanly
 
-
----
-
-## How do I centralize authority over state?
-
-Resolver transactions in this section describe the deferred authority design.
-They are not implemented by the synchronous 0.3 runtime; ordinary scopes,
-prototype dispatch, refs and cells are available now.
-
-**The Problem:** "I have modules for combat and health regeneration, but they both touch `player.hp` directly. If I want to add a 'max health' rule or a 'death' log, I have to find every single line of code in every file that modifies HP."
-
-**The Solution:** Use a **resolver** to own the state and the rules for changing it.
-
-In larger programs, you want one place to own the "truth" for a domain.
-
-Here’s a small example of how this gets messy:
-
-```slip
--- combat.slip
-apply-damage: fn {state, target-id, amount} [
-  if [state.hp[target-id] - amount < 0] [ amount: state.hp[target-id] ]  -- clamp
-  state.hp[target-id]: state.hp[target-id] - amount
-]
-```
-
-Later, another module might update HP differently:
-
-```slip
--- regen.slip
-apply-regen: fn {state, target-id, amount} [
-  state.hp[target-id]: state.hp[target-id] + amount
-]
-```
-
-Now the rules for HP (clamping, max HP, death rules, logging) are scattered across files.
-
-### 3.1 Step 1: Put the state in one place
-
-Create a resolver that owns one piece of state: HP by entity id.
-
-```slip
-Combat: resolver #{
-  hp: #{
-    "p1": 120,
-    "p2": 45
-  }
-}
-```
-
-### 3.2 Step 2: write one transaction that changes that state
-
-Write an `apply-*` function. In the resolver model, it takes `this` first.
-
-Idiomatic SLIP style is to define transactions as **free functions** that dispatch on the resolver type (rather than attaching them to the resolver scope).
-
-```slip
-apply-damage: fn {this: Combat, target-id, amount} [
-  next: this.hp[target-id] - amount
-  if [next < 0] [ next: 0 ]
-  this.hp[target-id]: next
-  return next
-]
-```
-
-Resolver commits stay rooted at the owning resolver: the write target must begin with `this`, and a path containing `::` is always read-only. Write `this.hp[target-id]: next` directly rather than committing through an alias such as `hp: this.hp; hp[target-id]: next`.
-
-### 3.3 Step 3: call the transaction
-
-Preferred (idiomatic) call form:
-
-```slip
-Combat |apply-damage "p1" 10
-```
-
-Non-idiomatic but supported (property access + explicit receiver):
-
-```slip
-Combat.apply-damage: apply-damage
-Combat |Combat.apply-damage "p1" 10
-```
-
-You now have exactly one place to change HP, and one place to enforce HP rules.
-
-### Takeaway
-
-Use a resolver when one part of the program should own the truth for a domain.
-
-- reads can be broad
-- committed writes should be narrow
-- transactions make rule enforcement explicit
-
-
----
-
-## How do I add rules and errors in the transaction?
-
-**The Problem:** "My `apply-damage` function works, but it allows negative damage, which heals the player. I need to reject invalid input before committing a change."
-
-**The Solution:** Use `fail` to reject invalid requests with structured details.
-
-### 4.1 Step 1: reject invalid input
-
-Call `fail` for bad input. Successful calls still return an ordinary value.
-
-```slip
-apply-damage: fn {this: Combat, target-id, amount} [
-  if [amount <= 0] [
-    fail `invalid` #{
-      message: "damage must be positive",
-      amount: amount
-    }
-  ]
-
-  next: this.hp[target-id] - amount
-  if [next < 0] [ next: 0 ]
-
-  this.hp[target-id]: next
-  return next
-]
-```
-
-### 4.2 Step 2: call it and handle failures
-
-```slip
-out: do [ Combat |apply-damage "p1" 10 ]
-if [out.status = ok] [
-  print "new hp: {{out.value}}"
-] [
-  print "damage failed: {{out.error.message}}"
-]
-```
-
-This is the normal pattern for resolver transactions:
-
-- validate first
-- commit once
-- return an ordinary value, or signal a structured failure
-
-
----
-
-## How do I cross boundaries without breaking ownership?
-
-**The Problem:** "My `Combat` resolver needs to know which room a player is in to calculate range, but the `Spatial` resolver owns the room data. I don't want `Combat` to be able to accidentally move players."
-
-**The Solution:** Read through `::`, and request cross-resolver changes by calling the owner’s transactions.
-
-### 5.1 Step 1: define a second owner
-
-In the resolver model, you split domains. For example:
-
-* `Combat` owns HP
-* `Spatial` owns rooms / positions
-
-```slip
-Spatial: resolver #{
-  room: #{ "p1": "room.square" }
-  on-fire: #{}
-}
-
-apply-ignite: fn {this: Spatial, target-id} [
-  this.on-fire[target-id]: true
-]
-```
-
-### 5.2 Step 2: read from another resolver, but don’t write into it
-
-Reading is fine (authoritative read via `::`):
-
-```slip
-apply-fire: fn {this: Combat, spatial: Spatial, target-id, amount} [
-  room-id: spatial::room[target-id]
-  return room-id
-]
-```
-
-Writing directly into another authority is not.
-
-```slip
-apply-fire: fn {this: Combat, spatial: Spatial, target-id, amount} [
-  -- illegal: write targets may not contain `::` (ever)
-  spatial::on-fire[target-id]: true
-]
-```
-
-Even without `::`, committing into another resolver’s namespace is still illegal here, because committed writes must be rooted at `this`:
-
-```slip
-apply-fire: fn {this: Combat, spatial: Spatial, target-id, amount} [
-  -- illegal: not rooted at `this`
-  spatial.on-fire[target-id]: true
-]
-```
-
-### 5.3 Step 3: submit a transaction to the owner
-
-Instead, ask the owning resolver to do it:
-
-```slip
-apply-fire: fn {this: Combat, spatial: Spatial, target-id, amount} [
-  spatial |apply-ignite target-id
-  return none
-]
-```
-
-### Takeaway
-
-Cross-domain reads are fine. Cross-domain writes should go through the owner.
-
-- read through `::`
-- commit only through the owning resolver's transaction
-
 ---
 
 ## How do I compute derived values?
@@ -522,10 +424,11 @@ Cross-domain reads are fine. Cross-domain writes should go through the owner.
 
 **The Solution:** Use `ref` to point at state and `cell` to define pure, derived logic.
 
-### 6.1 Step 1: point at committed state with `ref`
+### 3.1 Step 1: follow a path with `ref`
 
 ```slip
-p1-hp: ref `Combat::hp["p1"]`
+state: #{hp: #{p1: 55}}
+p1-hp: ref `state.hp["p1"]`
 ```
 
 Reading `p1-hp` gives the current HP. There is no write-through.
@@ -533,10 +436,9 @@ Reading `p1-hp` gives the current HP. There is no write-through.
 `ref` can point at any readable path, including:
 
 - ordinary local or nested paths like `` `d.user.hp` ``
-- authoritative reads through `::`
 - even code loaded from a `file://...` path
 
-### 6.2 Step 2: derive a value with `cell`
+### 3.2 Step 2: derive a value with `cell`
 
 ```slip
 p1-wounded?: cell {hp: p1-hp} [
@@ -547,37 +449,39 @@ p1-wounded?: cell {hp: p1-hp} [
 `cell` inputs may be:
 
 - refs, like `p1-hp`
-- path literals directly, like `` {hp: `Combat::hp["p1"]`} ``
+- path literals directly, like `` {hp: `state.hp["p1"]`} ``
 
-### 6.3 Step 3: commit, then read again
+### 3.3 Step 3: change the data, then read again
 
 ```slip
-Combat: resolver #{
+state: #{
   hp: #{
     "p1": 55
   }
 }
 
-apply-damage: fn {this: Combat, target-id, amount} [
-  next: this.hp[target-id] - amount
+apply-damage: fn {state, target-id, amount} [
+  next: state.hp[target-id] - amount
   if [next < 0] [ next: 0 ]
-  this.hp[target-id]: next
+  state.hp[target-id]: next
   return next
 ]
 
-p1-hp: ref `Combat::hp["p1"]`
+p1-hp: ref `state.hp["p1"]`
 p1-wounded?: cell {hp: p1-hp} [ hp < 50 ]
 
-p1-wounded? -- false
+p1-wounded?
+-- => false
 
-Combat |apply-damage "p1" 10
+state |apply-damage "p1" 10
 
-p1-wounded? -- true
+p1-wounded?
+-- => true
 ```
 
 ### Takeaway
 
-Use `ref` for stable reads and `cell` for pure derived values.
+Use `ref` to read a path afresh and `cell` to recompute a result from its inputs.
 
 That keeps observation separate from mutation.
 
@@ -590,74 +494,79 @@ That keeps observation separate from mutation.
 
 **The Solution:** Use multiple function definitions and let dispatch pick the right one.
 
-For day-to-day programming, the main idea is simple: write small methods for distinct cases instead of one giant conditional.
-
-### 7.1 Step 1: start with a plain fallback
+### 4.1 Step 1: start with a plain fallback
 
 ```slip
-apply-damage: fn {this: Combat, target-id, amount, kind} [
-  this.hp[target-id]: this.hp[target-id] - amount
-  return this.hp[target-id]
+apply-damage: fn {state, target-id, amount, kind} [
+  state.hp[target-id]: state.hp[target-id] - amount
+  return state.hp[target-id]
 ]
 ```
 
 This is the general case. It matches any `kind`.
 
-### 7.2 Step 2: add guarded variants with `|where`
+### 4.2 Step 2: add guarded variants with `|where`
 
-Default style: put the `|where` clause directly inside the function signature.
+A guard is a condition that must hold before the method can run.
+Put `|where` inside the signature to test the damage kind:
 
 ```slip
-apply-damage: fn {this: Combat, target-id, amount, kind |where kind = `physical`} [
-    this.hp[target-id]: this.hp[target-id] - amount
-    return this.hp[target-id]
+apply-damage: fn {state, target-id, amount, kind |where kind = `physical`} [
+    state.hp[target-id]: state.hp[target-id] - amount
+    return state.hp[target-id]
 ]
 
-apply-damage: fn {this: Combat, target-id, amount, kind |where kind = `fire`} [
-    this.hp[target-id]: this.hp[target-id] - (amount * 2)
-    return this.hp[target-id]
+apply-damage: fn {state, target-id, amount, kind |where kind = `fire`} [
+    state.hp[target-id]: state.hp[target-id] - (amount * 2)
+    return state.hp[target-id]
 ]
 ```
 
-Try calling both:
+Try calling both on the same player. Starting at 120, physical damage
+leaves 110 and fire damage leaves 90:
 
 ```slip
+state: #{hp: #{p1: 120}}
 #[
-  Combat |apply-damage "p1" 10 `physical`,
-  Combat |apply-damage "p1" 10 `fire`
+  state |apply-damage "p1" 10 `physical`,
+  state |apply-damage "p1" 10 `fire`
 ]
 ```
 
 When a guard passes, that guarded method can beat an unguarded fallback.
 
-### 7.3 Step 3: keep overlapping rules separate
+### 4.3 Step 3: keep overlapping rules separate
 
 When several methods could apply, prefer distinct methods over nested conditionals.
 
 ```slip
-apply-damage: fn {this: Combat, target-id, amount, kind |where kind = `fire`} [
-    this.hp[target-id]: this.hp[target-id] - amount
-    return this.hp[target-id]
+apply-damage: fn {state, target-id, amount, kind |where kind = `fire`} [
+    state.hp[target-id]: state.hp[target-id] - amount
+    return state.hp[target-id]
 ]
 
-apply-damage: fn {this: Combat, target-id, amount, kind |where (kind = `fire`) and (amount > 10)} [
-    this.hp[target-id]: this.hp[target-id] - (amount * 3)
-    return this.hp[target-id]
+apply-damage: fn {state, target-id, amount, kind |where (kind = `fire`) and (amount > 10)} [
+    state.hp[target-id]: state.hp[target-id] - (amount * 3)
+    return state.hp[target-id]
 ]
 ```
 
-Try both calls:
+Start a fresh fight at 120. The first hit takes 10; the larger hit
+matches both fire rules and the later one takes 60:
 
 ```slip
+state: #{hp: #{p1: 120}}
 #[
-  Combat |apply-damage "p1" 10 `fire`,
-  Combat |apply-damage "p1" 20 `fire`
+  state |apply-damage "p1" 10 `fire`,
+  state |apply-damage "p1" 20 `fire`
 ]
 ```
 
 If more than one guarded method passes within the same tier, the most recently defined one wins.
+Keep guards free of side effects. A guard has its own local bindings,
+but an effect or a change to a shared argument can outlive a failed test.
 
-### 7.4 Typed methods beat untyped fallback methods
+### 4.4 Typed methods beat untyped fallback methods
 
 This is the most important dispatch rule for program design.
 
@@ -676,37 +585,25 @@ p: create Player
 
 Even though the untyped method is broader, it is a fallback. It should not steal calls that match a typed method.
 
-Typed parameters do not have to be first. This is useful for host-backed game verbs where the actor id naturally comes first:
-
-<!-- slip-test: setup=item-host -->
-```slip
-Item: scope #{}
-
-take: fn {actor-id, obj: Item} [
-    #[ `typed`, actor-id, obj.id ]
-]
-
-take: fn {actor-id, object-id |where (type-of object-id) = `string`} [
-    take actor-id (host-object object-id)
-]
-
-#[
-    take 'id:actor-1' (host-object 'id:item-1'),
-    take 'id:actor-1' 'id:item-1'
-]
--- => #[
---   #[`typed`, "id:actor-1", "id:item-1"],
---   #[`typed`, "id:actor-1", "id:item-1"]
--- ]
-```
-
-In the first method, `obj: Item` is checked against the second call argument because that is where it appears in the signature.
-
-The wrapper guard uses `type-of`, which returns a path literal. Compare it with a backticked literal like `` `string` ``, not with `'string'` or `"string"`.
-
 When more than one typed method matches, scope-specificity is compared left-to-right by declared parameter order. In other words, earlier typed parameters are the first tie-breakers, then later typed parameters.
 
-### 7.5 Exact arity beats variadic
+### 4.5 Accept a variable number of arguments
+
+Use a final name ending in `...` to collect remaining arguments in a
+list. For example, a report can have any number of tags:
+
+```slip
+report: fn {title, tags...} [#{title: title, tags: tags}]
+report 'Damage' 'combat' 'audit'
+-- => #{title: 'Damage', tags: #['combat', 'audit']}
+```
+
+Among typed methods, a fixed-length one wins if it fits. The same
+applies when comparing two untyped methods.
+
+You can ask for a built-in type too. For example, `` x: `string` ``
+asks for a non-interpolated string. Try the same message with and
+without extra arguments:
 
 ```slip
 format-msg: fn {x: `string`} [ "exact" ]
@@ -750,19 +647,36 @@ choose `ice`
 No matching method
 args: (path)
 candidates:
-- {x: `int`}: type constraints did not match
+- {x: int}: argument count/type mismatch
 - {x}: guard did not pass
 ```
 
-### 7.6 Design advice
+### 4.6 What if more than one argument matters?
+
+A courier can deliver a parcel by bicycle, but a pallet needs a truck.
+Type both parameters to describe the combination. A guard narrows a
+case further. If the guard fails, dispatch continues.
+
+```slip
+Bike: scope #{}
+Parcel: scope #{}
+route: fn {vehicle, load} ['use truck']
+route: fn {vehicle: Bike, load: Parcel |where load.kg <= 5} ['cycle']
+bike: create Bike
+#[route bike (create Parcel [kg: 2]), route bike (create Parcel [kg: 9])]
+-- => #['cycle', 'use truck']
+```
+
+The two-kilo parcel goes by bike. The nine-kilo parcel matches both
+types too, but fails the weight check, so it goes by truck.
+
+### 4.7 Design advice
 
 Use dispatch when:
 
 - the behavior differs by type
 - the behavior differs by a small set of guarded conditions
 - you want to replace brittle `if`/`else` ladders with separate named cases
-
-Avoid putting your whole control structure into one method body. In SLIP, separate methods are often the clearer design.
 
 ### Takeaway
 
@@ -772,7 +686,6 @@ Use dispatch when the code wants to read like separate rules.
 - guarded methods handle refinements
 - fallbacks stay explicit
 
-
 ---
 
 ## How do I structure a tick loop?
@@ -781,10 +694,10 @@ Use dispatch when the code wants to read like separate rules.
 
 **The Solution:** Structure your program into a two-stage "Tick".
 
-1. **Commit Stage:** Call transactions to change state.
+1. **Update Stage:** Apply rules to change state.
 2. **Observe Stage:** Read `cells` and `refs` to update the UI or log events.
 
-### 8.1 Logging conventions (topics and payload shape)
+### 5.1 Logging conventions (topics and payload shape)
 
 Pick a small set of topics and use them consistently:
 
@@ -806,17 +719,16 @@ emit #["self", "others"] #{
 emit "ui" "You hit p1 for 10"
 ```
 
-A structured message is preserved as native data for the host. Use an explicit format, such as `` `json` ``, only when you want the emitted message serialized to a string.
+### 5.2 Record what changed
 
-### 8.2 Resolver transactions should emit audit events
-
-A resolver transaction can emit an audit trail while it commits:
+Record the new value where you calculate it, so the display doesn't have
+to reconstruct what happened:
 
 ```slip
-apply-damage: fn {this: Combat, target-id, amount} [
-  next: this.hp[target-id] - amount
+apply-damage: fn {state, target-id, amount} [
+  next: state.hp[target-id] - amount
   if [next < 0] [ next: 0 ]
-  this.hp[target-id]: next
+  state.hp[target-id]: next
 
   emit "combat" #{ type: `damage`, target: target-id, amount: amount, hp: next }
 
@@ -826,18 +738,18 @@ apply-damage: fn {this: Combat, target-id, amount} [
 
 Because emitted events are data and are ordered, a host can persist them for audit. Complete events and deterministic handlers can also support replay.
 
-### 8.3 Where emit fits: stage 1 vs stage 2
+### 5.3 Where emit fits: stage 1 vs stage 2
 
-- Stage 1 (commit): emits are typically “what happened” events (audit trail).
+- Stage 1 (update): emits are typically “what happened” events (audit trail).
 - Stage 2 (observe): emits are typically “what to show” events (UI/debug).
 
-### 8.4 Step 1: commit
+### 5.4 Step 1: update
 
 ```slip
-Combat |apply-damage "p1" 10
+state |apply-damage "p1" 10
 ```
 
-### 8.5 Step 2: read derived values and emit UI output
+### 5.5 Step 2: read derived values and emit UI output
 
 ```slip
 if [p1-wounded?] [
@@ -845,23 +757,28 @@ if [p1-wounded?] [
 ]
 ```
 
-### 8.6 Example: one tick using the derived values above
+### 5.6 Example: one tick using the derived values above
 
+Start the tick with 55 HP and the logging function from §5.2. Put the
+update and display in one `do` to inspect their output together:
+
+<!-- slip-test: setup=tick -->
 ```slip
--- Commit stage
-Combat |apply-damage "p1" 10
-
--- Observe stage
-if [p1-wounded?] [
-  emit "ui" "Player p1 is wounded"
+state: #{hp: #{p1: 55}}
+p1-wounded?: cell {hp: `state.hp.p1`} [hp < 50]
+tick: do [
+    state |apply-damage "p1" 10
+    if [p1-wounded?] [emit "ui" "Player p1 is wounded"]
 ]
+#[tick.effects[0].message.hp, tick.effects[1].message]
+-- => #[45, 'Player p1 is wounded']
 ```
 
-### 8.7 Testing and replay: assert on emitted events
+### 5.7 Testing and replay: assert on emitted events
 
 Because emits are collected as data, tests can assert on them directly:
 
-- assert the transaction returns the expected value
+- assert the function returns the expected value
 - assert a `"combat"` event was emitted with expected fields
 - assert UI narration was emitted in order
 
@@ -869,7 +786,7 @@ Because emits are collected as data, tests can assert on them directly:
 
 For game-like programs, a simple tick model works well:
 
-1. commit state changes
+1. apply state changes
 2. observe derived values
 3. emit audit or UI events
 
@@ -881,21 +798,21 @@ For game-like programs, a simple tick model works well:
 
 **The Solution:** Attach examples directly to your functions.
 
-### 9.1 Add examples to functions
+### 6.1 Add examples to functions
 
 Attach examples with the ordinary call `example function { ... -> ... }`.
 
-In the Python interpreter, examples are test metadata. Declared signatures govern
-dispatch; attaching examples keeps the signature and method set intact. Sample
-values retain their types, so `2.0` remains a float. Inferring signatures and an
-optimized typed/C path from samples is a future direction.
+`->` separates the inputs from the expected result. An example records
+a test; it doesn't change which method a call selects.
 
 ```slip
 add: fn {x, y} [ x + y ]
 example add { x: 2, y: 3 -> 5 }
+test add
+-- => 1
 ```
 
-### 9.2 Run tests for one function: `test`
+### 6.2 Run tests for one function: `test`
 
 `test <function>` runs all attached examples:
 
@@ -913,22 +830,35 @@ if [res.status = ok] [
 ]
 ```
 
-### 9.3 Run tests for a whole module scope: `test-all`
+To locate a regression, inspect the first mismatch. Here a new fee
+of 5 disagrees with the agreed fee of 4:
+
+```slip
+fee: fn {units} [units * 5]
+example fee {units: 1 -> 4}
+check: do [test fee]
+mismatch: check.error.data[0]
+#[check.error.code, mismatch.expected, mismatch.actual]
+-- => #[`test-failed`, 4, 5]
+```
+
+### 6.3 Run tests for a whole module scope: `test-all`
 
 `test-all <scope>` scans a scope for functions that have examples and runs tests for each one.
 
 ```slip
 math-mod: scope #{}
-
-run-with [
-  add: fn {x, y} [ x + y ] |example { x: 1, y: 2 -> 3 }
-  mul: fn {x, y} [ x * y ] |example { x: 2, y: 3 -> 6 }
-] math-mod
-
+math-mod.double: fn {x} [x * 2]
+example math-mod.double {x: 3 -> 6}
 summary: test-all math-mod
+#[summary.scanned, summary.passed, summary.failed]
+-- => #[1, 1, 0]
 ```
 
-`test-all` returns a summary dict when all tests pass. If any function fails, it signals `test-failed` with the summary in the failure data; wrap the call in `do` when you want to inspect that failure without stopping.
+`test-all` scans local definitions, so run it inside the defining module
+to test its exports. An import shadow doesn't contain the inherited
+functions locally. If any function fails, `test-all` signals `test-failed`
+with the summary in the failure data. Use `do` to inspect that failure.
 
 ### Takeaway
 
@@ -937,5 +867,8 @@ Attach examples close to the code they describe.
 - use `test` for one function
 - use `test-all` for a scope or module
 - keep examples as both docs and verification
+
+For validation, reusable rules, editable code and Python integration,
+continue with [SLIP Advanced](<03 SLIP Advanced.md>).
 
 ---

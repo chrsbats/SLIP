@@ -59,11 +59,10 @@ from slip.slip_syntax import format_source
                  "#[over-limit 150, over-limit 50]",
                  [True, False], id="where_lexical_scope"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 def test_delete_metadata_still_removes_the_binding():

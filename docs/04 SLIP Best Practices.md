@@ -1,21 +1,7 @@
 # SLIP Best Practices
 
-This guide is optional reading after `docs/03 SLIP Advanced.md`.
-
-It is not about learning what the language can do. It is about writing SLIP that stays clear, maintainable, and easy to mod.
-
-These are the language's intended idioms, not a neutral list of patterns. SLIP is designed around direct data flow, local rebinding, dispatchable rules, and explicit authority. Code that follows those shapes will usually be simpler than code that imitates Python inside SLIP.
-
-Use it when:
-
-- you already know the language features
-- you are starting to structure real mechanics or content
-- you want code that other people can read and extend safely
-
-This guide complements, but does not replace:
-
-- `docs/Appendix B - SLIP Style Guide.md` for formatting and naming
-- `docs/Appendix C - Design Philosophy.md` for rationale
+When several people maintain the same rules, a useful test is whether
+someone can change one rule without having to trace the whole program.
 
 ## Keep The Common Path Simple
 
@@ -59,23 +45,12 @@ run-with [
 ] better-combat
 ```
 
-## Use Resolvers For Authority
+## Keep a rule in one place
 
-Resolver/transaction execution is deferred in the synchronous runtime. The
-authority guidance here describes the intended design rather than a current API.
-
-Use resolvers when one place should own the truth for a domain.
-
-Good candidates:
-
-- combat state
-- spatial state
-- inventory ledgers
-- reputation or faction state
-
-If many different scripts need to touch the same important state, a resolver is usually clearer than open mutation everywhere.
-
-Use plain dict/list mutation for temporary or local data. Use resolvers when the state has real ownership rules.
+If two importers check orders, share the schema. If two screens display
+the same total, share the calculation. For a sequential program, one
+function can check a balance and update it. If callers can overlap, see
+[how to coordinate independent requests](<05 SLIP Concurrency.md#what-does-a-resolver-do-for-me>).
 
 ## Use Dispatch For Rules, Not Cleverness
 
@@ -92,9 +67,9 @@ Avoid turning dispatch into a puzzle. If a simple `if` is clearer, keep the simp
 Good use:
 
 ```slip
-apply-damage: fn {this: Combat, target-id, amount, kind |where kind = `fire`} [
-  this.hp[target-id]: this.hp[target-id] - (amount * 2)
-  return this.hp[target-id]
+apply-damage: fn {state, target-id, amount, kind |where kind = `fire`} [
+    state.hp[target-id]: state.hp[target-id] - (amount * 2)
+    return state.hp[target-id]
 ]
 ```
 
@@ -113,10 +88,10 @@ When you want to observe world state without owning it:
 - use `ref` to point at it
 - use `cell` to derive from it
 
-This keeps read-side logic separate from commit-side logic.
+The display can change without changing the damage calculation.
 
 ```slip
-p1-hp: ref `Combat::hp["p1"]`
+p1-hp: ref `state.hp["p1"]`
 p1-wounded?: cell {hp: p1-hp} [ hp < 50 ]
 ```
 
@@ -126,12 +101,15 @@ Use the host boundary tools intentionally:
 
 - `host-object` for live dispatchable objects
 - `host-data` for raw persisted data
-- `as-slip` for explicit rehydration outside that host boundary
+- `as-slip` to check a selected object's Scope metadata without copying it
 - `|command` for an explicit public boundary that represents prototype-typed parameters as `` `id` `` values
 
-Do not rely on hidden magical conversion of plain data into runtime objects.
+Both gateways retain the original data. Metadata determines which mappings
+behave as Scopes, even inside another container.
 
 ```slip
+Persona: scope #{}
+Item: scope #{}
 take-method: fn {actor: Persona, object: Item, original-text} [
   object.owner: actor
   object
@@ -144,24 +122,18 @@ The mechanics stay typed. The command adapter is the visible declaration that ex
 
 ## Prefer `host-object` For Live Entities
 
-If your game logic wants to treat something like an entity, NPC, room, or item, prefer `host-object` so the value already participates in normal SLIP behavior.
+Prefer `host-object` for a customer or item whose prototype you want
+resolved at lookup.
 
 Use `host-data` when you are manipulating persistence-shaped data directly.
-
-That rule keeps gameplay code straightforward:
-
-- entities and rooms should usually arrive as `host-object`
-- raw persistence plumbing should stay at the boundary
 
 ## Keep Infrastructure In Python
 
 SLIP is a strong fit for:
 
-- game rules
-- combat logic
-- item/spell/skill behavior
-- world scripting
-- moddable content logic
+- shipping rates and order validation
+- eligibility rules and approval policies
+- game rules and moddable content
 
 Python is usually a better fit for:
 
@@ -212,3 +184,5 @@ Succinctness is power, but only when the result is still readable.
 ## Final Rule
 
 If you are choosing between two working SLIP designs, prefer the one that a modder can understand on first reading.
+
+Next: [SLIP Concurrency](<05 SLIP Concurrency.md>).

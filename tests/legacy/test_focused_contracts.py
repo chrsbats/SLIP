@@ -153,13 +153,12 @@ def test_equal_native_callables_keep_identity_specific_argument_readers():
      'if [true] [1] + 2]; probe {unused}', 3),
 ])
 def test_scoped_binders_preserve_nested_and_aliased_execution(
-    source, expected,
+    runner, source, expected,
 ):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
-        assert result.side_effects == []
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
+    assert result.side_effects == []
 
 
 def test_shadowed_pipe_argument_retains_native_callable_identity():

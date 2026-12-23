@@ -1,599 +1,477 @@
 # SLIP Advanced
 
-The public Python API uses synchronous, run-to-completion evaluation. A Runner
-owns a separate async I/O worker; explicit submissions return pollable jobs. Use
-ordinary `with`, `handle_script(...)` and `close()`. Local `task`/`sleep` suspension
-and resolver transaction authority remain deferred.
+## How do I check an incoming order?
 
-## Background I/O jobs
+**The Problem:** "Orders come in from a file, a web form and a partner's API. Do I have to check the same fields in three different places?"
 
-`from slip import ScriptRunner` provides `submit` alongside synchronous script
-execution. No separate runner or event-loop setup is needed.
-
-Submit an HTTP locator or a native async host function and receive a standard
-`concurrent.futures.Future`. Submission returns immediately; poll with `done()`
-and collect with `result()` after completion. Errors are raised on collection.
-
-<!-- slip-test: fragment -->
-```python
-job = runner.submit("https://example.test/data")
-
-# On a later host tick:
-if job.done():
-    value = job.result()
-```
-
-For native async operations, pass the function and an argument sequence:
-
-<!-- slip-test: fragment -->
-```python
-job = runner.submit(host.fetch, ["id:item-1"])
-```
-
-SLIP uses the same explicit submission boundary. Quote paths so submitting does
-not first perform an ordinary resource read or call the host function:
-
-<!-- slip-test: fragment -->
-```slip
-first: submit `https://example.test/first`
-second: submit `https://example.test/second`
-loaded: submit `fetch` #['id:item-1']
-
-if [job-done first] [data: job-result first]
-```
-
-`job-result` fails immediately when pending; it never blocks a host tick. Python's
-Future also provides `cancel()`. Assigning/passing job handles retains their identity.
-For PUT/POST, use the corresponding path suffix and supply one payload argument;
-for example, `submit 'https://example.test/items<-' #[data]`. GET/DELETE take none.
-Attached path metadata is evaluated in the submitting caller's scope, once; request
-encoding and metadata normalization happen before queueing. Submit locator paths
-without queries and apply collection queries after collecting the response.
-
-By default, each Runner starts one worker/event loop/client and reuses it, with at
-most 32 active operations. Ordinary HTTP reads still return decoded values and wait at the
-resource boundary; they share the owned session with background HTTP. File I/O and
-all local SLIP evaluation remain synchronous. Use the runner's ordinary context
-manager or call `close()` at host shutdown; it cancels pending jobs, waits for their
-cleanup, closes the owned client and joins the thread. Borrowed synchronous
-`http_client` instances retain their foreground behavior and caller ownership;
-background HTTP with that injection fails explicitly rather than using a different
-session. Native async functions are submitted explicitly, not called by evaluation.
-
-### Disable background I/O
-
-Background I/O is enabled by default. Use `background_io=False` for a Runner
-without a background worker, thread or event loop:
-
-```python
-from slip import ScriptRunner
-
-
-with ScriptRunner(background_io=False) as runner:
-    result = runner.handle_script("10 + 20")
-    assert result.status == "ok", result.error_message
-    assert result.value == 30
-```
-
-Foreground HTTP uses an owned synchronous client in this mode; files, modules,
-host calls and script execution work normally. Python and SLIP `submit` calls
-report that background I/O is disabled. Closing the Runner closes its owned
-client. An injected `http_client` remains caller-owned in either mode.
-
-Worker jobs perform external I/O and must return data to the host for local state
-changes. Calling back into the Runner's evaluator or blocking HTTP API from its
-I/O worker fails clearly. Local SLIP Code jobs, `task` and `sleep` are deferred.
-Future `slip://` calls to other processes can use this boundary; RPC is not yet
-implemented. Executable API examples are in `tests/test_io_jobs.py`.
-
----
-
-Parts 1 and 2 teach the fast path for scripting and program design. This guide covers the features you reach for when:
-
-- an application needs overlapping external I/O
-- SLIP is embedded inside a Python application
-- host or database data needs to become a live SLIP object
-- you want to build your own control-flow helpers
-- you need to generate or run code dynamically
-
-These features are powerful, but they are not the default path. Reach for them when the simpler tools stop being enough.
-
----
-
-## Who schedules local work?
-
-Python owns timers, maintenance scheduling and local state changes. SLIP loops run
-to completion on the calling thread and do not yield. Use `submit` for native
-external I/O, then apply the completed data during a later host call. Local SLIP
-`task` and `sleep` currently raise unsupported-operation errors without executing
-a task body; they do not start background mechanics.
-
----
-
-## How do I integrate with Python?
-
-SLIP is designed to be embedded in a Python application.
-
-For many real uses, this is the main advanced feature: Python owns the engine, infrastructure, and persistence; SLIP owns game logic, rules, and moddable behavior.
-
-The Python examples use the synchronous public package. The context manager owns
-cleanup; long-lived applications can instead call `runner.close()` at shutdown.
-
-### Run one script
-
-Start with a `ScriptRunner` and inspect its result:
-
-```python
-from slip import ScriptRunner
-
-
-with ScriptRunner() as runner:
-    result = runner.handle_script("10 + 20")
-
-if result.status == "ok":
-    print(result.value)
-else:
-    print(result.error_message)
-```
-
-Every execution returns an `ExecutionResult`. Its main fields are `status`, `value`, `error`, `error_message`, and `side_effects`.
-
-Use `runner.handle_file("mechanics.slip")` to preload file definitions into that
-same runner scope. File execution uses SLIP's persistent unbound-Code cache; fresh
-runners bind their own host functions. Relative resource paths and error locations
-follow the loaded file. `handle_script` remains the entry point for source strings.
-
-Runner construction uses the same cache for bundled `root.slip`. A persistent hit
-avoids standard-library parsing and returns isolated editable Code; definitions
-still execute and capture the receiving runner's bindings. This caches syntax,
-not live Scopes or resources. Normal source/pipeline invalidation and
-`SLIP_CACHE_DIR` settings also apply to the standard library.
-
-### Expose host objects as data
-
-If a Python object implements `__getitem__`, `__setitem__`, and `__delitem__`, SLIP can use path access against it.
-
-```python
-from slip import ScriptRunner, SLIPHost, slip_api_method
-
-
-class CharacterHost(SLIPHost):
-    def __init__(self):
-        super().__init__()
-        self._data = {"hp": 100}
-
-    def __getitem__(self, key):
-        return self._data[key]
-
-    def __setitem__(self, key, value):
-        self._data[key] = value
-
-    def __delitem__(self, key):
-        del self._data[key]
-
-    @slip_api_method
-    def take_damage(self, amount: int):
-        self._data["hp"] -= amount
-
-
-host = CharacterHost()
-with ScriptRunner(host_object=host) as runner:
-    runner.root_scope["obj"] = host
-    result = runner.handle_script("obj.hp: 80; take-damage 3; obj.hp")
-```
-
-From SLIP, that object looks like ordinary path-accessible data:
+**The Solution:** Describe a valid order once with a **schema**. Use `validate` to check each order and get back just the fields you asked for.
 
 ```slip
-obj.hp: 80
-obj.hp
+Order: schema #{sku: `string`, quantity: `int`}
+received: #{sku: 'A7', quantity: 3, source: 'web'}
+validate received Order
+-- => #{sku: 'A7', quantity: 3}
 ```
 
-### Expose host methods deliberately
+### Find a bad field
 
-Python methods marked with `@slip_api_method` are safe to expose to SLIP. The `take_damage` method in the complete class above is one example.
-
-Methods decorated with `@slip_api_method` are exposed automatically under `kebab-case` names when the runner uses that host:
-
-<!-- slip-test: fragment -->
-```python
-runner = ScriptRunner(host_object=host)
-```
-
-Then call them from SLIP like any other function:
+Validation checks types. It doesn't turn the text `'3'` into the number
+`3`. Capture the failure to show a customer which fields need attention:
 
 ```slip
-take-damage 3
+Order: schema #{sku: `string`, quantity: `int`}
+check: do [validate #{sku: 'A7', quantity: '3'} Order]
+#[check.error.code, check.error.data.field]
+-- => #[`invalid`, #['quantity']]
 ```
 
-### Keep a long-lived runner
+Once the record has the right shape, a separate rule can check whether
+the quantity is positive or the warehouse has enough stock.
 
-For embedded applications, a common pattern is to keep one `ScriptRunner` alive, preload functions into its environment, and then call into that environment repeatedly from Python.
+For an importer that accepts either one record or a batch, use a
+predicate before choosing the validation rule:
 
-```python
-from slip import ScriptRunner
-
-
-registry = {
-    "id:p1": {"name": "Player"},
-    "id:goblin-1": {"name": "Goblin"},
-}
-with ScriptRunner(host_data=registry.__getitem__) as runner:
-    runner.handle_script("""
-attack: fn {attacker, target} [
-    print "attack!"
-    return none
+```slip
+batch: fn {input} [
+    if [is-list input] [return input]
+    if [is-dict input] [return #[input]]
+    fail `bad-order` (type-of input)
 ]
-    """)
-
-    result = runner.handle_script(
-        "attack (host-object 'id:p1') (host-object 'id:goblin-1')"
-    )
+batch #{sku: 'A7'}
+-- => #[#{sku: 'A7'}]
 ```
 
-This pattern keeps loaded SLIP mechanics available while Python manages the surrounding application.
+`type-of` gives the type as a path literal. If all you need is a yes or
+no, use a predicate like `is-list`. For example, `is-number` accepts
+both integers and floats.
 
-Known lexical callables, including exposed host methods, are captured when each
-function definition executes. Keep a stable host gateway whose backing data can
-change between calls; capturing the gateway does not snapshot its data. Rebinding
-a callable name does not redirect functions already defined against it. Define a
-new function or supply a callable parameter when behavior must change.
+### Handle missing information
 
-Parsed and persistently cached Code contains syntax, not another runner's callable
-bindings. Each receiving runtime prepares its own function captures. Code bodies
-remain inspectable and editable; defining a new function establishes a new capture
-boundary. See [binding time](<01 SLIP Scripting.md#when-are-function-bindings-chosen>)
-for the distinction between captured behavior, live operands, and quoted paths.
-
-### Expose a public command API to Python
-
-Public commands cross the persisted-object boundary introduced in full in the next section. At that boundary, `host-object id` loads the native object and resolves its Scope metadata, `host-data id` returns the stored object unchanged, and `as-slip` validates Scope metadata from other sources without copying. `|command` automates the `host-object` path for prototype-typed parameters.
-
-When a host needs a schema for player-facing commands, keep the mechanics typed and adapt them at the boundary:
+Some orders have a note. Others don't. An `optional` field is checked
+when present and omitted when absent. Use `default` when downstream code
+needs a value even if the sender didn't supply one.
 
 ```slip
-take-method: fn {actor: Persona, object: Item, original-text} [
-  object.owner: actor
-  object
-]
-
-take: command take-method |public
+Order: schema #{sku: `string`, note: optional `string`, rush: default false}
+order: validate #{sku: 'A7'} Order
+#[order.rush, 'note' in order]
+-- => #[false, false]
 ```
 
-`|command` projects entity parameters to the `` `id` `` refinement and hydrates them through `host-object`. `|public` marks the resulting function for host discovery.
+`none` is a supplied value, not an absent field. A default fills an
+omission; it doesn't impose the default's type on supplied values.
 
-The adapter prepares its projected signatures and hydration closures once in the
-original definition environment. Invocations use ordinary calls with live host
-data, retaining that environment's prototypes and the caller's effects.
+### Reuse a schema
 
-Put those public adapters in a small command API module instead of exposing every imported definition:
+When a shipping address has rules of its own, give it a schema too.
+Use that schema as the type of the `destination` field:
 
 ```slip
--- command-api.slip
-movement: import `file://movement.slip`
-combat: import `file://combat.slip`
-
-take: command movement.take |public
-put: command movement.put |public
-attack: command combat.attack |public
+Address: schema #{city: `string`, country: default 'GB'}
+Order: schema #{sku: `string`, destination: Address}
+order: validate #{sku: 'A7', destination: #{city: 'York'}} Order
+order.destination.country
+-- => 'GB'
 ```
 
-Only names marked with `|public` become host-visible. Internal helpers stay inside their modules. An `` `id` `` is a string beginning with `id:` and is more specific than `` `string` `` during dispatch. Overloaded methods remain overloaded at the command boundary, and the original generic still performs typed dispatch and evaluates its `|where` guards after hydration.
-
-### Generate the command schema
-
-Import the module from Python and generate JSON Schema for the host-facing command format:
-
-<!-- slip-test: setup=command-module -->
-```python
-from slip import ScriptRunner
-
-
-with ScriptRunner() as runner:
-    commands = runner.import_public_module("file://command-api.slip")
-    schema = commands.json_schema(
-        host_parameters={"actor", "original-text"},
-    )
-```
-
-The schema describes one nested public call. By default, every JSON-compatible function parameter appears in the schema. Use `commands.commands_schema()` when you want an ordered list for compound input.
-
-<!-- slip-test: setup=command-session -->
-```python
-payload = {
-    "function": "take",
-    "arguments": {
-        "object": "id:item.apple.1",
-    },
-}
-
-commands.validate_json_command(
-    payload,
-    host_parameters={"actor", "original-text"},
-)
-result = commands.run_json_command(
-    payload,
-    host_arguments={
-        "actor": session.actor_id,
-        "original-text": "take the apple",
-    },
-)
-```
-
-`run_json_command` accepts decoded JSON or a JSON string. It validates against the generated schema, converts JSON containers into SLIP runtime values, and invokes the marked function directly. It does not generate SLIP source code.
-
-Trusted shortcut and UI adapters may start with one literal SLIP call instead.
-`json_command_from_source` parses that call without executing it and returns the
-same JSON envelope:
-
-<!-- slip-test: setup=command-session -->
-```python
-payload = commands.json_command_from_source(
-    "take 'id:item.apple.1'",
-    host_parameters={"actor", "original-text"},
-)
-```
-
-The source must contain exactly one public function call with literal arguments.
-Variables, paths, blocks, multiple expressions, and private functions are
-rejected. Refined `id:` values participate in overload selection, so an ID and
-an ordinary string can select different public forms.
-
-Some parameters come from trusted host context rather than JSON. The host chooses those names when generating the schema and supplies their values during execution. Host parameters are omitted from the generated schema. A `|command` adapter applies the same signature-driven hydration to IDs supplied by the host and IDs supplied by JSON.
-
-### Keep entity IDs unchanged
-
-The `id:` prefix is part of the canonical entity ID, not a boundary encoding. JSON, host arguments, entity `.id` fields, and registry keys use the same complete value. `|command` passes that value unchanged to `host-object`, which performs an exact lookup. Ordinary strings and lifecycle identifiers such as ULIDs are unaffected.
-
-### Expose command execution to SLIP
-
-A domain host can expose that utility back to SLIP as `run-json-command`. For example, a game host may treat the current actor as trusted context:
-
-<!-- slip-test: fragment -->
-```python
-from slip import SLIPHost, slip_api_method
-
-
-class WorldHost(SLIPHost):
-    ...
-
-    @slip_api_method
-    def run_json_command(self, actor, command_json):
-        result = self.commands.run_json_command(
-            command_json,
-            host_arguments={
-                "actor": actor["id"],
-                "original-text": command_json,
-            },
-        )
-        if result.status == "err":
-            raise RuntimeError(result.error_message)
-        return result.slip_result
-```
-
-Then SLIP can use the host bridge normally:
+What if express orders are marked as rush orders by default? A schema
+is a scope derived from `Schema`, so you can inherit the ordinary
+fields and override just the default:
 
 ```slip
-actor |run-json-command command-json
+Address: schema #{city: `string`, country: default 'GB'}
+Order: schema #{sku: `string`, destination: Address, rush: default false}
+Express: create Order [rush: default true]
+validate #{sku: 'A7', destination: #{city: 'York'}} Express
+-- => #{sku: 'A7', rush: true, destination: #{city: 'York', country: 'GB'}}
 ```
 
-If a public function has multiple JSON-compatible call shapes, its arguments schema uses `anyOf`. Methods that differ only by `|where` collapse to the same public shape; guards remain runtime dispatch details and are not exposed in the schema.
+### Accept more than one type
+
+If two suppliers use different product codes, name the allowed alternatives
+once. This **signature** is a type constraint, not a list of parameters:
+
+```slip
+ProductCode: {int or string}
+label: fn {sku: ProductCode} [to-str sku]
+#[label 42, label 'A7', type-of ProductCode]
+-- => #['42', 'A7', `sig`]
+```
+
+Use `or` to accept either type and `and` to require both. For example,
+`id` refines a string by requiring the prefix `id:`. Add `string` if
+the identifier must also be non-interpolated:
+
+```slip
+lookup: fn {key: string and id} ['identifier']
+lookup: fn {key} ['other']
+#[lookup 'id:42', lookup '42']
+-- => #['identifier', 'other']
+```
+
+Group mixed conditions explicitly, such as `key: int or (string and id)`.
+
+Some combinations already have names. Use `number` for a measurement
+that might be an integer or a float. Use `mapping` to read a field
+from either a plain dict or a scope:
+
+```slip
+shipping-label: fn {order: mapping} [order.sku]
+#[shipping-label #{sku: 'A7'}, shipping-label (scope #{sku: 'B2'})]
+-- => #['A7', 'B2']
+```
+
+If all you need is a count, `ordered` lets one rule handle lists,
+dicts, scopes and even the expressions in a block:
+
+```slip
+size: fn {data: ordered} [len data]
+#[size #['A', 'B'], size #{sku: 'A7'}, size [pack; ship]]
+-- => #[2, 1, 2]
+```
 
 ### Takeaway
 
-The usual embedded split is:
-
-- Python owns infrastructure
-- SLIP owns rules and mechanics
-- one long-lived `ScriptRunner` holds the loaded SLIP environment
-- host objects and methods are exposed explicitly
+- Use a schema to check the shape of the data.
+- Use `optional` when you can do without a field and `default` when you need a value.
+- Keep questions like “Do we have enough stock?” in your ordinary functions.
 
 ---
 
-## How do I work with host and persisted data?
+## How do I transform a batch?
 
-The preferred host boundary has two entry points:
-
-- `host-object id` returns the native object and resolves the selected object's Scope metadata
-- `host-data id` returns the stored dict/list/value unchanged
-
-Both retain the actual Python dict/list or Etcher RD/RL. Scope recognition follows
-metadata, not the gateway: marked values support typing and dispatch in either
-case, including values nested inside ordinary dicts/lists or persistent containers.
-There is no recursive container conversion or replacement-following proxy.
-
-Ordinary assignment keeps references. If `saved: obj.child` reads an RD and the
-host later replaces `obj.child`, `saved` still refers to the original persistent
-object. Fresh reads of `obj.child` see the replacement. Assigning an existing RD/RL
-elsewhere links that object; inserting a new plain dict/list lets Etcher ingest it.
-
-### Use `host-object` for live entities
+The warehouse exports comma-separated rows. Split a row, then give its
+two parts names with a **destructuring assignment**. The number of values
+must match the number of destinations.
 
 ```slip
-person: host-object 'id:player-1'
-target: host-object 'id:goblin-1'
-
-attack person target
+[sku, count]: split 'A7,12' ','
+#[sku, to-int count]
+-- => #['A7', 12]
 ```
 
-Game logic now receives live typed objects that participate in normal dispatch.
+### Work with text
 
-### Use `host-data` for raw stored values
+For a shipping label, replace obsolete names and join fields with the
+printer's separator. `find` returns the first matching index or `none`.
 
 ```slip
-raw: host-data 'id:player-1'
-raw.location
+city: replace 'York HQ' 'HQ' 'Depot'
+label: join #['A7', city] ' / '
+#[label, find label 'Depot']
+-- => #['A7 / York Depot', 10]
 ```
 
-Use this form to inspect or manipulate the stored shape directly.
-
-### Use `as-slip` outside the host boundary
-
-`as-slip` validates Scope metadata and resolves the selected object's named
-prototype. It returns the original value without copying or walking the graph.
-Nested Scopes already participate in dispatch when encountered; they do not need
-individual hydration calls.
+Use `dedent` to remove common indentation from imported text and
+`indent` to add a prefix when including it in a report.
 
 ```slip
-obj: as-slip (host-data 'id:player-1')
+note: '  Fragile\n  Keep dry'
+indent (dedent note) '> '
+-- => '> Fragile\n> Keep dry'
 ```
 
-Scope metadata follows these rules:
+### Pair names with counts
 
-- plain dicts/lists and Etcher RD/RL retain their native types and identities
-- mappings with runtime Scope `meta` fields (`parent` or `type-id`) behave as Scopes
-- the version-1 `__slip__` marker with `type: "scope"` is also recognized directly
-- a stored `prototype` name is resolved in the receiving lexical environment
-- unknown prototype names create a generated prototype that is reused by the runner
-- an existing non-scope binding with the prototype name raises an error
-
-`scope mapping` adds metadata to the supplied mutable mapping. `create Prototype`
-creates a new native mapping with a prototype reference. Scope fields retain normal
-prototype lookup; SLIP field collections exclude reserved metadata. Metadata such
-as an HTTP response's `meta.headers` does not make that response a Scope.
-
-### Serialized shape
-
-Version 1 uses a reserved metadata envelope:
-
-```json
-{
-  "__slip__": {
-    "type": "scope",
-    "prototype": "Character"
-  },
-  "hp": 77
-}
-```
-
-### Dispatch example
+`zip` stops at the shorter input. `foreach` can unpack each pair directly.
+Use `keys`, `values` or `items` to get a dictionary's names, values or pairs.
 
 ```slip
-Character: scope #{}
-
-describe: fn {x: Character} [ "typed" ]
-describe: fn {x} [ "fallback" ]
-
-obj: host-object 'id:player-1'
-describe obj
-```
-
-Use `as-slip` directly when the data comes from some other boundary, such as raw file, HTTP, or manually assembled dict/list values.
-
-### Takeaway
-
-Use the host boundary deliberately:
-
-- `host-object` for live runtime objects
-- `host-data` for raw storage data
-- `as-slip` for explicit rehydration outside that boundary
-
----
-
-## How do I write my own control flow?
-
-One of SLIP's unusual features is that many control-flow patterns can be built as ordinary functions because code blocks are already first-class values.
-
-That means advanced users can build abstractions that would require macros or special forms in many other languages.
-
-### Start with code as data
-
-In SLIP, `[...]` creates a first-class `code` value.
-
-```slip
-c: [
-  y: 5
-  y + 7
+stock: #{}
+foreach {sku, count} (zip #['A7', 'B2'] #[12, 5]) [
+    stock[sku]: count
 ]
-
-#[ is-code c, run c ]
--- => #[true, 12]
+update stock #{B2: 6}
+#[keys stock, values stock, has stock 'B2']
+-- => #[#['A7', 'B2'], #[12, 6], true]
 ```
 
-Important: a code value is unevaluated until something runs it.
-
-### Use `run`
-
-`run` executes a code value and returns the last value it produced.
+`update` writes the supplied fields into the existing dictionary.
+For a list, `add` returns a new list: it appends one value or joins
+two lists. Use `sort` and `reverse` to change presentation order.
 
 ```slip
-res: run [
-  x: 1
-  x + 2
-]
+counts: #[5, 12]
+ranked: add counts 8 |sort |reverse
+#[counts, ranked]
+-- => #[#[5, 12], #[12, 8, 5]]
 ```
 
-`run` follows these rules:
-
-- `run` returns the final value
-- writes inside `run` do not leak into the caller's scope
+What if depot B is closed? Use `replace` to try a different route
+without changing the original. For a list, put the old and new stops
+in one-item lists:
 
 ```slip
-res: run [
-  x: 1
-  x + 2
-]
-
-probe: do [ x ]
-#[ res, probe.status = err ]
--- => #[3, true]
+route: #['A', 'B', 'B']
+changed: replace route #['B'] #['C']
+#[route, changed]
+-- => #[#['A', 'B', 'B'], #['A', 'C', 'C']]
 ```
 
-### Use `run-with`
+### Apply the same rule to each value
 
-`run-with` executes code in a specific target scope.
+Use a path like `orders[.quantity > 0].quantity` for a simple selection.
+When you already have a named rule, pass it to `filter` to select values,
+or `map` to transform each one. `reduce` combines them into one answer
+starting with the supplied initial value.
 
 ```slip
-s: scope #{}
-
-out: run-with [
-  a: 10
-  a * 2
-] s
-
-#[ out, s.a ]
--- => #[20, 10]
+available?: fn {n} [n > 0]
+pairs: fn {n} [floor (n / 2)]
+counts: #[0, 5, 12]
+packs: counts |filter available? |map pairs
+#[packs, reduce add 0 packs]
+-- => #[#[2, 6], 8]
 ```
 
-Use `run-with` when you want controlled writes into an object, module scope, or temporary working scope.
+`floor` counts complete packs. Use `ceil` instead for boxes needed to
+ship **all** items. `trunc` drops the fraction toward zero. For a
+measurement report, `abs` gives the size of a difference and `round`
+controls the number of decimal places.
 
-### Watch `current-scope`
-
-`current-scope` returns the current lexical scope, not the `run-with` target.
-
-That distinction matters when you mix caller values with target-scope writes.
-
-A function's current scope has `meta.parent` pointing to its definition scope and
-`meta.caller` pointing to the scope from which it was invoked. Library control
-helpers use the caller link to execute supplied blocks against caller-local
-bindings; ordinary function lookup remains lexical.
-
-Binding forms such as `foreach` and `for` declare the zero-based argument that
-introduces names in their callable metadata (`.meta.binds`). This lets preparation
-retain definition-time callable captures while observing nearer loop bindings,
-including runtime Sig values. Raw loop blocks are prepared once with those names;
-iterations reuse the prepared code rather than rebinding it.
-
-### Constructor functions help here too
-
-The advanced forms `list [ ... ]` and `dict [ ... ]` are useful when you want to construct values from generated code.
+For example, how many boxes do you need for five items if each
+box holds two? How many places will be empty?
 
 ```slip
-xs: list [
-  1
-  1 + 1
-  3
-]
-
-d: dict [
-  a: 10
-  b: 5 + 1
-]
+boxes: ceil (5 / 2)
+#[boxes, (boxes * 2) - 5]
+-- => #[3, 1]
 ```
 
-### Keep closures in mind
+For a delivery estimate, use `**` to square the distances east and
+north, then `sqrt` for the straight-line distance:
 
-Before reaching for metaprogramming, remember that plain closures solve many dynamic problems.
+```slip
+distance: fn {east, north} [sqrt ((east ** 2) + (north ** 2))]
+distance 3 4
+-- => 5.0
+```
+
+`pow east 2` is the prefix form of `east ** 2`. For growth models,
+`exp` raises e to a power and `log` reverses it. `log10` measures
+orders of magnitude: `log10 1000` gives `3.0`.
+
+### Choose a rate
+
+Use `cond` for a short, ordered decision inside one rule. Each pair
+contains a test block and its result. Put a calculation in a block so
+it only runs when selected. The first true test wins.
+
+```slip
+boxes: 8
+cond #[
+    #[[boxes = 0], 0]
+    #[[boxes < 5], [boxes * 3]]
+    #[[true], [boxes * 2]]
+]
+-- => 16
+```
+
+### Repeat a simulation
+
+For a reproducible sample, seed the runner's random stream. `random-int`
+includes both ends; `random` returns a fraction from zero up to, but not
+including, one. `range` supplies indexes with an excluded end.
+
+```slip
+seed-random 42
+sample: #[random-int 1 6, random]
+seed-random 42
+sample = #[random-int 1 6, random]
+-- => true
+range 0 6 2
+-- => #[0, 2, 4]
+```
+
+## How do I exchange data with another system?
+
+Use `from` when the data is already text, and `to` when a client needs
+text back. Both take a format name (`json`, `yaml` or `toml`).
+
+```slip
+order: from `json` '{"sku":"A7","quantity":3}'
+encoded: to `toml` order
+(from `toml` encoded).quantity
+-- => 3
+```
+
+Decoding is best effort: JSON can fall back to YAML and undecodable
+input can come back as text. Check the shape with `is-dict` before
+calling `validate`. For structured logs, `emit 'orders' order` preserves
+the record. Supply a format to serialize it:
+
+```slip
+emit 'orders' `json` #{sku: 'A7', quantity: 3}
+```
+
+### Pack binary data
+
+A device might expect a two-byte little-endian length followed by text.
+A byte-stream literal packs values into bytes, not a list of numbers.
+For example, 258 is `2 + (1 * 256)`:
+
+```slip
+header: u16#[258]
+#[header[0], header[1], to-str u8#[65, 66, 67]]
+-- => #[2, 1, 'ABC']
+```
+
+Pick the format the device expects. For example, use `i16` for a
+temperature that can go below zero, `f32` for fractional readings,
+or `b1` to fit eight switches into a byte. The first switch is the high bit:
+
+```slip
+switches: b1#[true, false, true]
+switches[0]
+-- => 160
+```
+
+`type-of` reports bytes as `string`. Use `to-str` to read UTF-8 text.
+Writing bytes to a file saves them as they are.
+
+### Reuse a destination
+
+When the path comes from configuration, create a `resource` handle
+instead of repeating a literal. This example creates and removes a
+scratch file in the script directory:
+
+```slip
+out: resource 'file://order-preview.json'
+put out #{sku: 'A7'}
+preview: get out
+del out
+preview.sku
+-- => 'A7'
+```
+
+### How do I read a whole directory?
+
+Suppose a device leaves a file for each reading. Reading the directory
+gives you a dict of file names and their bytes. Here's a small example
+you can try in an empty directory:
+
+```slip
+file://readings/a.bin: u8#[65, 66]
+files: file://readings
+to-str files['a.bin']
+-- => 'AB'
+```
+
+For a single text file, use `#(encoding: 'utf-8')` if you want the
+original text instead of the value SLIP would normally decode.
+
+### Send an HTTP request
+
+`get`, `put` and `del` also work with HTTP. Use `post` when the server
+creates a new order. `#(...)` supplies request settings, such as headers,
+query `params`, timeout or response mode. Here `retries: 0` avoids
+resending an order after an uncertain delivery.
+
+```slip
+api: resource `https://example.test/orders#(content-type: 'application/json'; retries: 0)`
+post api #{sku: 'A7', quantity: 3}
+```
+
+The content type tells SLIP to send JSON. Separate options with
+semicolons. If the server replies with `{"order": 42}`, the result is
+a dict and you can read its `order` field.
+
+What if the supplier uses XML? For a response like
+`<stock><sku>A7</sku></stock>`, SLIP keeps the outer `stock` field:
+
+```slip
+reply: https://example.test/stock
+reply.stock.sku
+```
+
+That gives `'A7'`. To replace a listing use `put`; to remove it use
+`del`. Check the supplier's API before retrying a write. Losing the
+reply doesn't mean the supplier didn't receive the order.
+
+## How do I pass behavior to a function?
+
+To test a shipping deadline, you might pass a clock into a rule. In
+production it should read the current time. In a test it should always
+give the same answer. Pass the function when the rule should decide
+when to read the clock; pass a timestamp to freeze the reading now.
+
+Here the test clock says it's 42 seconds past midnight:
+
+```slip
+late?: fn {clock, deadline} [(clock) > deadline]
+test-clock: fn {} [42]
+#[late? test-clock 30, late? test-clock 60]
+-- => #[true, false]
+```
+
+Notice the difference between passing `test-clock` and calling `(clock)`.
+The same thing works with the real clock:
+
+```slip
+keep: fn {value} [return value]
+clock: keep time
+is-fn clock
+-- => true
+```
+
+`time` alone calls the clock; `keep time` passes the function, while `keep (time)`
+passes its result. Likewise, `add 1 (sub 1 2)` evaluates the subtraction first.
+`add 1 sub 1 2` passes the function `sub` as an argument to `add` and fails.
+Use `return function` when returning a callable value from a function body.
+
+`time` returns the current Unix time in seconds. `time |keep` passes
+the clock function, while `(time) |keep` passes its result. To give a
+pipe a shorter name, assign it to a word. The same input rule applies:
+
+```slip
+clock: fn {} [42]
+keep: fn {value} [return value]
+via: |keep
+is-fn (clock |keep)
+-- => true
+is-fn (clock via)
+-- => true
+(clock) via
+-- => 42
+```
+
+`*` is an alias for `|mul`. Both need a left input. Write `mul 2 3` for a
+prefix call, not `* 2 3`. Pass the function `mul`, not `*` or `(|mul)`, as
+an argument. Use `|op` to pipe into a function parameter:
+
+```slip
+f: fn {op} [1 |op 2]
+f mul
+-- => 2
+```
+
+SLIP recognizes aliases when binding. A parameter or field cannot change
+where the call ends at runtime. An update such as `i: + 1` uses the existing
+`i` as its input. In `players.hp[< 50]`, each candidate supplies the input.
+
+An alias retains its original target even if that name changes:
+
+```slip
+target: core-function `core-add`
+op: |target
+target: core-function `core-sub`
+10 op 3
+-- => 13
+```
+
+A completed group supplies its result once, even when the result is a function.
+Use `call` to invoke that result explicitly:
+
+```slip
+make: fn {} [fn {} [7]]
+#[is-fn (make), is-fn ((make)), call (make)]
+-- => #[true, true, 7]
+```
+
+### Remember a setting with a closure
+
+If every estimate for a region carries the same surcharge, make a
+function that remembers that amount. This is a **closure**:
 
 ```slip
 make-adder: fn {n} [
@@ -605,17 +483,7 @@ add-10 7
 -- => 17
 ```
 
-If a closure is enough, it is usually the better tool.
-
-### Takeaway
-
-Write your own control flow when a normal function over a code block will make the language fit your domain better.
-
-- start with `[...]` as code data
-- use `run` and `run-with` deliberately
-- prefer closures first when they are enough
-
----
+The returned function remembers `n` after `make-adder` has finished.
 
 ## How do I adapt an existing function?
 
@@ -645,6 +513,16 @@ trap 20
 
 `trap 10` calls `hit 3 10`. The saved `3` is still there for the next call.
 
+For a chain of single-input rules, `compose` saves the whole chain.
+The rightmost rule runs first:
+
+```slip
+double: fn {x} [x * 2]
+estimate: compose ceil double
+estimate 1.2
+-- => 3
+```
+
 ### Use `call` when the arguments arrive as data
 
 What if a combat log already contains the arguments? You can replay the hit
@@ -666,6 +544,15 @@ call hit #[3] #{hp: 10}
 arguments by name, so the order of the keys doesn't matter. With both a
 list and a dictionary, the list fills the first parameters and the names
 fill the rest.
+
+What if the log has a list of tags? Pass the whole list under the rest
+parameter's name. Don't supply the same tags positionally as well.
+
+```slip
+record-hit: fn {damage, tags...} [#[damage, tags]]
+call record-hit #[3] #{tags: #['trap', 'fire']}
+-- => #[3, #['trap', 'fire']]
+```
 
 That works with the trap too. You've already supplied `damage`, so the
 only name you need is `hp`:
@@ -721,6 +608,255 @@ guard fails, the next method can still match the arguments by name.
 
 ---
 
+## How can I inspect a rule without running it?
+
+A form builder needs the names and types of the inputs to a rule.
+`get-sig` returns a detached signature for a single-method function.
+`->` describes the result here; it doesn't convert or enforce it.
+
+```slip
+fee: fn {units: int -> `int`} [units * 3]
+description: get-sig fee
+#[description.parameters[0].name, description.return-annotation]
+-- => #['units', `int`]
+```
+
+For a catalog of record types, store explanatory text in the scope's
+reserved `meta` mapping. `name` is useful for display; `type-id` identifies
+the prototype even when another scope has the same fields.
+
+```slip
+Product: scope #{}
+Product.meta.doc: 'One catalog item'
+#[Product.meta.name, Product.meta.doc, Product.meta.type-id > 0]
+-- => #['Product', 'One catalog item', true]
+```
+
+### Give a new function a modified interface
+
+Change the copied parameter and use `sig` to make the new signature.
+The old function keeps its own signature.
+
+```slip
+fee: fn {units: int} [units * 3]
+description: get-sig fee
+description.parameters[0].type: `number`
+estimate: fn (sig description) [units * 3]
+#[estimate 1.5, (do [fee 1.5]).status]
+-- => #[4.5, `err`]
+```
+
+If the form already describes the fields, `sig` can build the signature
+from a dict instead:
+
+```slip
+fields: #[#{name: 'units', type: `int`}]
+charge: fn (sig #{parameters: fields}) [units * 3]
+charge 4
+-- => 12
+```
+
+### What does the rule actually do?
+
+Suppose you're checking a price list. How many versions of the fee
+rule do you have?
+
+```slip
+fee: fn {units: int} [units * 3]
+fee: fn {units: float} [ceil units |mul 3]
+len fee.methods
+-- => 2
+```
+
+Now suppose you want to try a higher rate for whole units.
+`get-body` retrieves that method's Code. Each row is an expression.
+Here the third term in the first row is the rate. Try changing it on
+a **clone** so you can compare both fees:
+
+```slip
+fee: fn {units: int} [units * 3]
+trial: clone (get-body fee {units: int})
+to-str trial
+-- => '[units * 3]'
+trial[0][2]: 4
+proposed: fn {units: int} trial
+#[fee 2, proposed 2]
+-- => #[6, 8]
+```
+
+## How do I write my own control flow?
+
+Suppose a simulation needs to repeat a step supplied by someone else.
+Pass the step as a block. Your function can choose where to run it and
+how many times.
+
+### Start with code as data
+
+In SLIP, `[...]` creates a first-class `code` value.
+
+```slip
+c: [
+  y: 5
+  y + 7
+]
+
+#[ is-code c, run c ]
+-- => #[true, 12]
+```
+
+Important: a code value is unevaluated until something runs it.
+
+### Use `run`
+
+`run` executes Code in a fresh scope with access to the root language
+environment. It returns the final value. Local names stay in that
+scope; shared objects and effects can still change.
+
+```slip
+res: run [
+  x: 1
+  x + 2
+]
+-- => 3
+```
+
+To see whether the temporary name escaped, try reading it afterwards:
+
+```slip
+res: run [x: 1; x + 2]
+probe: do [ x ]
+#[ res, probe.status = err ]
+-- => #[3, true]
+```
+
+### Use `run-with`
+
+`run-with` executes code in a specific target scope.
+
+```slip
+s: scope #{}
+
+out: run-with [
+  a: 10
+  a * 2
+] s
+
+#[ out, s.a ]
+-- => #[20, 10]
+```
+
+Use `run-with` when you want controlled writes into an object, module scope, or temporary working scope.
+
+### Watch `current-scope`
+
+What if you want to change a name in the function that called you?
+Use `current-scope` to get your own scope. From there:
+
+- `meta.parent` takes you to where your function was defined.
+- `meta.caller` takes you to where it was called.
+
+### Run a block in its caller
+
+To repeat the simulation step twice, `core-bind` prepares
+the block in the caller's environment; `core-execute` runs that prepared
+value there. Both updates must reach the caller's `count`:
+
+```slip
+twice: fn {body} [
+    here: current-scope
+    caller: here.meta.caller
+    step: core-bind body caller
+    core-execute step caller
+    core-execute step caller
+]
+count: 0
+twice [count: + 1]
+count
+-- => 2
+```
+
+The prepared value keeps its captures until you edit it. Changing a
+saved row affects the next execution of that value. It doesn't change
+an independently evaluated block.
+
+For example, an editor can keep a row while the user tries different
+prices. Row zero is the first expression; term two is its third term:
+
+```slip
+quote: [10 * 2]
+row: quote[0]
+row[2]: 3
+run quote
+-- => 30
+row[2]: 4
+run quote
+-- => 40
+```
+
+### Give a block a local name
+
+Suppose a report writer wants to choose the name of a column. Accept
+the name as a signature, like `foreach`. `extract-simple-param` requires
+one name. Pass the signature to `core-bind` so the body can read the new
+binding even if an outer function has the same name.
+
+```slip
+with-column: fn {column, value, body} [
+    name: extract-simple-param column
+    here: current-scope
+    caller: here.meta.caller
+    prepared: core-bind body caller column
+    caller[name]: value
+    core-execute prepared caller
+]
+with-column.meta.binds: 0
+with-column {total} 25 [total * 2]
+-- => 50
+total
+-- => 25
+```
+
+`with-column.meta.binds: 0` tells SLIP the first argument introduces
+names. The binding stays in the caller after the block, just like a loop index.
+
+### Stop in the middle of a loop
+
+If the stopping condition occurs inside a step, `loop` repeats until
+control leaves, for example with `return` from the surrounding function.
+There is no automatic pause between iterations.
+
+```slip
+first-large: fn {xs} [
+    i: 0
+    loop [
+        if [i >= (len xs)] [return none]
+        if [xs[i] > 10] [return xs[i]]
+        i: + 1
+    ]
+]
+first-large #[4, 12, 20]
+-- => 12
+```
+
+### Constructor functions help here too
+
+The advanced forms `list [ ... ]` and `dict [ ... ]` are useful when you want to construct values from generated code.
+
+```slip
+xs: list [
+  1
+  1 + 1
+  3
+]
+
+d: dict [
+  a: 10
+  b: 5 + 1
+]
+#[xs, d.b]
+-- => #[#[1, 2, 3], 6]
+```
+
 ## How do I build and run code dynamically?
 
 So far the function was known in advance. Sometimes the name of the
@@ -744,12 +880,65 @@ p: to-path 'a.b'
 eq p `a.b`
 ```
 
-The path can also name a write or a deletion:
+Use `join` to extend a path without converting it to text. A path is
+data until something uses it. Here the action is selected at call time:
 
 ```slip
-call 'x:' #[10]
-call '~x' #[]
--- => 10
+rules: #{}
+rules.double: fn {n} [n * 2]
+action: join `rules` `double`
+call action #[6]
+-- => 12
+```
+
+### Choose where lookup starts
+
+When a local name hides an outer one, `./` starts here, `../` moves
+to the parent and `/` starts at the root. A slash also separates path
+components, so `rules/double` and `rules.double` name the same field.
+
+```slip
+rate: 3
+compare: fn {rate} [#[./rate, ../rate, /add rate 1]]
+compare 5
+-- => #[5, 3, 6]
+```
+
+### Compute a key or a receiver
+
+Use a grouped key when a calculation must produce **one index**.
+Inside brackets an ungrouped multi-term expression can instead be a
+filter. A group at the start of a path lets you read the result of a
+call directly:
+
+```slip
+bins: #['A', 'B', 'C']
+offset: 1
+#[bins(offset + 1), (reverse bins)[0]]
+-- => #['C', 'C']
+```
+
+The path can also name a write or a deletion. For example, a form
+can supply the action for filling in a field or clearing it:
+
+```slip
+shipment: #{}
+call 'shipment.sku:' #['A7']
+call '~shipment.sku' #[]
+-- => 'A7'
+```
+
+### How do I log a batch deletion?
+
+Suppose you want one audit entry after removing all expired offers.
+On a deletion, SLIP evaluates the `#(...)` options once, after the
+change. Here the message is the number of offers left:
+
+```slip
+offers: #[0, 3, 0]
+log: do [~offers[< 1]#(remaining: (emit 'audit' (len offers)))]
+#[offers, len log.effects, log.effects[0].message]
+-- => #[#[3], 1, 1]
 ```
 
 ### Use `inject` and `splice`
@@ -847,4 +1036,420 @@ This layer is for the cases where static code is not enough.
 
 ---
 
-Advanced features are for leverage, not for everyday ceremony.
+## How do I integrate with Python?
+
+SLIP is designed to be embedded in a Python application.
+
+For example, a Python application can load an order and save it while
+SLIP decides which shipping rate applies.
+
+The Python examples use the synchronous public package. The context manager owns
+cleanup; long-lived applications can instead call `runner.close()` at shutdown.
+
+### Run one script
+
+Start with a `ScriptRunner` and inspect its result:
+
+```python
+from slip import ScriptRunner
+
+
+with ScriptRunner() as runner:
+    result = runner.handle_script("10 + 20")
+
+if result.status == "ok":
+    print(result.value)
+else:
+    print(result.error_message)
+```
+
+Every execution returns an `ExecutionResult`. Its main fields are `status`, `value`, `error`, `error_message`, and `side_effects`.
+
+If the rules are already in a file, use `runner.handle_file("mechanics.slip")`.
+Later scripts in the same runner can call the functions it defines.
+
+### Expose host objects as data
+
+If a Python object implements `__getitem__`, `__setitem__`, and `__delitem__`, SLIP can use path access against it.
+
+```python
+from slip import ScriptRunner, SLIPHost, slip_api_method
+
+
+class CharacterHost(SLIPHost):
+    def __init__(self):
+        super().__init__()
+        self._data = {"hp": 100}
+
+    def __getitem__(self, key):
+        return self._data[key]
+
+    def __setitem__(self, key, value):
+        self._data[key] = value
+
+    def __delitem__(self, key):
+        del self._data[key]
+
+    @slip_api_method
+    def take_damage(self, amount: int):
+        self._data["hp"] -= amount
+
+
+host = CharacterHost()
+with ScriptRunner(host_object=host) as runner:
+    runner.root_scope["obj"] = host
+    result = runner.handle_script("obj.hp: 80; take-damage 3; obj.hp")
+```
+
+From SLIP, that object looks like ordinary path-accessible data:
+
+```slip
+obj.hp: 80
+obj.hp
+```
+
+### Expose host methods deliberately
+
+Mark only the methods scripts should be allowed to call. The decorator
+exposes a method; it doesn't restrict what that method can do.
+
+Methods decorated with `@slip_api_method` are exposed automatically under `kebab-case` names when the runner uses that host:
+
+<!-- slip-test: fragment -->
+```python
+runner = ScriptRunner(host_object=host)
+```
+
+Then call them from SLIP like any other function:
+
+```slip
+take-damage 3
+```
+
+### Keep a long-lived runner
+
+For embedded applications, a common pattern is to keep one `ScriptRunner` alive, preload functions into its environment, and then call into that environment repeatedly from Python.
+
+```python
+from slip import ScriptRunner
+
+
+registry = {
+    "id:p1": {"name": "Player"},
+    "id:goblin-1": {"name": "Goblin"},
+}
+with ScriptRunner(host_data=registry.__getitem__) as runner:
+    runner.handle_script("""
+attack: fn {attacker, target} [
+    print "attack!"
+    return none
+]
+    """)
+
+    result = runner.handle_script(
+        "attack (host-object 'id:p1') (host-object 'id:goblin-1')"
+    )
+```
+
+This pattern keeps loaded SLIP mechanics available while Python manages the surrounding application.
+
+If the registry changes, the next lookup sees the new data. Replacing
+the lookup function itself is different. As with any other function,
+[existing definitions keep the one they captured](<02 SLIP Programs.md#when-are-function-bindings-chosen>).
+
+### Takeaway
+
+The usual embedded split is:
+
+- Python owns infrastructure
+- SLIP owns rules and mechanics
+- one long-lived `ScriptRunner` holds the loaded SLIP environment
+- host objects and methods are exposed explicitly
+
+---
+
+## How do I work with host and persisted data?
+
+The preferred host boundary has two entry points:
+
+- `host-object id` returns the native object and resolves the selected object's Scope metadata
+- `host-data id` returns the stored dict/list/value unchanged
+
+Both retain the actual Python dict/list or Etcher RD/RL. Scope recognition follows
+metadata, not the gateway: marked values support typing and dispatch in either
+case, including values nested inside ordinary dicts/lists or persistent containers.
+There is no recursive container conversion or replacement-following proxy.
+
+Ordinary assignment keeps references. If `saved: obj.child` reads an RD and the
+host later replaces `obj.child`, `saved` still refers to the original persistent
+object. Fresh reads of `obj.child` see the replacement. Assigning an existing RD/RL
+elsewhere links that object; inserting a new plain dict/list lets Etcher ingest it.
+
+### Use `host-object` for live entities
+
+```slip
+person: host-object 'id:player-1'
+target: host-object 'id:goblin-1'
+
+attack person target
+```
+
+Game logic now receives live typed objects that participate in normal dispatch.
+
+### Use `host-data` for raw stored values
+
+```slip
+raw: host-data 'id:player-1'
+raw.location
+```
+
+Use this form to inspect or manipulate the stored shape directly.
+
+### Use `as-slip` outside the host boundary
+
+`as-slip` validates Scope metadata and resolves the selected object's named
+prototype. It returns the original value without copying or walking the graph.
+Nested Scopes already participate in dispatch when encountered; they do not need
+individual hydration calls.
+
+```slip
+obj: as-slip (host-data 'id:player-1')
+```
+
+### Serialized shape
+
+How does SLIP know a saved player is a `Character`? The record carries
+the name of its prototype:
+
+```json
+{
+  "__slip__": {
+    "type": "scope",
+    "prototype": "Character"
+  },
+  "hp": 77
+}
+```
+
+### Dispatch example
+
+```slip
+Character: scope #{}
+
+describe: fn {x: Character} [ "typed" ]
+describe: fn {x} [ "fallback" ]
+
+obj: host-object 'id:player-1'
+describe obj
+```
+
+Use `as-slip` directly when the data comes from some other boundary, such as raw file, HTTP, or manually assembled dict/list values.
+
+### Takeaway
+
+Use the host boundary deliberately:
+
+- `host-object` for live runtime objects
+- `host-data` for raw storage data
+- `as-slip` to validate metadata outside that boundary
+
+---
+
+## How do I expose typed commands?
+
+Typed parameters do not have to be first. This is useful for host-backed game verbs where the actor id naturally comes first:
+
+<!-- slip-test: setup=item-host -->
+```slip
+Item: scope #{}
+
+take: fn {actor-id, obj: Item} [
+    #[ `typed`, actor-id, obj.id ]
+]
+
+take: fn {actor-id, object-id |where (type-of object-id) = `string`} [
+    take actor-id (host-object object-id)
+]
+
+#[
+    take 'id:actor-1' (host-object 'id:item-1'),
+    take 'id:actor-1' 'id:item-1'
+]
+-- => #[
+--   #[`typed`, "id:actor-1", "id:item-1"],
+--   #[`typed`, "id:actor-1", "id:item-1"]
+-- ]
+```
+
+In the first method, `obj: Item` is checked against the second call argument because that is where it appears in the signature.
+
+The wrapper guard uses `type-of`, which returns a path literal. Compare it with a backticked literal like `` `string` ``, not with `'string'` or `"string"`.
+
+### Expose a public command API to Python
+
+Writing a second method for every ID gets repetitive. `command` does
+that translation for prototype-typed parameters. `public` makes the
+result discoverable by the host.
+
+Save this small example as `command-api.slip` for the Python calls below.
+The host supplies the actor and the original text. The client chooses
+the item. The result tells the host who took what.
+
+```slip
+Persona: scope #{}
+Item: scope #{}
+take-method: fn {actor: Persona, object: Item, original-text} [
+    object.owner: actor
+    #[actor.name, object.name, original-text]
+]
+
+take: command take-method |public
+```
+
+`command` looks up the actor and item with `host-object` each time you
+call `take`. The rule still works with the actual objects.
+
+For a larger program with existing `movement.slip` and `combat.slip`
+modules, the API file can instead select just the commands to expose:
+
+```slip
+-- command-api.slip
+movement: import `file://movement.slip`
+combat: import `file://combat.slip`
+
+take: command movement.take |public
+put: command movement.put |public
+attack: command combat.attack |public
+```
+
+Only names marked with `|public` become host-visible. Internal helpers stay inside their modules. An `` `id` `` is a string beginning with `id:` and is more specific than `` `string` `` during dispatch. Overloaded methods remain overloaded at the command boundary, and the original generic still performs typed dispatch and evaluates its `|where` guards after hydration.
+
+### Generate the command schema
+
+Import the module from Python and generate JSON Schema for the host-facing command format:
+
+<!-- slip-test: setup=command-module -->
+```python
+from slip import ScriptRunner
+
+
+with ScriptRunner() as runner:
+    commands = runner.import_public_module("file://command-api.slip")
+    schema = commands.json_schema(
+        host_parameters={"actor", "original-text"},
+    )
+```
+
+The schema describes one public call. By default, every JSON-compatible
+function parameter appears in the schema. Use `commands.commands_schema()`
+for a list of calls and `commands.run_json_commands(payloads)` to run
+them in order. Each call has its own result.
+
+For execution, keep the runner open and give it a registry. Here is a
+complete call using the small `command-api.slip` above:
+
+<!-- slip-test: setup=command-module -->
+```python
+from slip import ScriptRunner
+
+
+registry = {
+    "id:persona.1": {
+        "__slip__": {"type": "scope", "prototype": "Persona"},
+        "name": "Ada",
+    },
+    "id:item.apple.1": {
+        "__slip__": {"type": "scope", "prototype": "Item"},
+        "name": "apple",
+    },
+}
+payload = {
+    "function": "take",
+    "arguments": {
+        "object": "id:item.apple.1",
+    },
+}
+
+with ScriptRunner(host_data=registry.__getitem__) as runner:
+    commands = runner.import_public_module("file://command-api.slip")
+    context = {"actor": "id:persona.1", "original-text": "take the apple"}
+    commands.validate_json_command(payload, host_parameters=context.keys())
+    result = commands.run_json_command(payload, host_arguments=context)
+    assert result.status == "ok", result.error_message
+    assert result.value == ["Ada", "apple", "take the apple"]
+    assert registry["id:item.apple.1"]["owner"] is registry["id:persona.1"]
+```
+
+`run_json_command` accepts decoded JSON or a JSON string. It checks the
+envelope and the selected command's forms, then invokes the function directly.
+It doesn't need to generate a schema for unrelated commands or build source.
+
+A trusted shortcut or UI adapter can start with one literal SLIP call instead.
+`json_command_from_source` parses that call without executing it and returns the
+same JSON envelope:
+
+<!-- slip-test: setup=command-module -->
+```python
+from slip import ScriptRunner
+
+
+with ScriptRunner() as runner:
+    commands = runner.import_public_module("file://command-api.slip")
+    payload = commands.json_command_from_source(
+        "take 'id:item.apple.1'",
+        host_parameters={"actor", "original-text"},
+    )
+    assert payload == {
+        "function": "take",
+        "arguments": {"object": "id:item.apple.1"},
+    }
+```
+
+The source must contain exactly one public function call with literal arguments.
+Variables, paths, blocks, multiple expressions, and private functions are
+rejected. Refined `id:` values participate in overload selection, so an ID and
+an ordinary string can select different public forms.
+
+Some parameters come from trusted host context rather than JSON. The host chooses those names when generating the schema and supplies their values during execution. Host parameters are omitted from the generated schema. A `|command` adapter applies the same signature-driven hydration to IDs supplied by the host and IDs supplied by JSON.
+
+### Keep entity IDs unchanged
+
+The `id:` prefix is part of the canonical entity ID, not a boundary encoding. JSON, host arguments, entity `.id` fields, and registry keys use the same complete value. `|command` passes that value unchanged to `host-object`, which performs an exact lookup. Ordinary strings and lifecycle identifiers such as ULIDs are unaffected.
+
+### Expose command execution to SLIP
+
+A domain host can expose that utility back to SLIP as `run-json-command`. For example, a game host may treat the current actor as trusted context:
+
+<!-- slip-test: fragment -->
+```python
+from slip import SLIPHost, slip_api_method
+
+
+class WorldHost(SLIPHost):
+    ...
+
+    @slip_api_method
+    def run_json_command(self, actor, command_json):
+        result = self.commands.run_json_command(
+            command_json,
+            host_arguments={
+                "actor": actor["id"],
+                "original-text": command_json,
+            },
+        )
+        if result.status == "err":
+            raise RuntimeError(result.error_message)
+        return result.slip_result
+```
+
+Then SLIP can use the host bridge normally:
+
+```slip
+actor |run-json-command command-json
+```
+
+If a public function has multiple JSON-compatible call shapes, its arguments schema uses `anyOf`. Methods that differ only by `|where` collapse to the same public shape; guards remain runtime dispatch details and are not exposed in the schema.
+
+For advice on choosing among these tools, see
+[SLIP Best Practices](<04 SLIP Best Practices.md>). To overlap requests
+or coordinate independent callers, see [SLIP Concurrency](<05 SLIP Concurrency.md>).

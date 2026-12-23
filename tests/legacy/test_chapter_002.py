@@ -70,11 +70,10 @@ from slip import ScriptRunner
     pytest.param("name: \"World\"; s: '{{name}}\\n'; s", "{{name}}\n",
                  id="noninterpolated_string_decodes_escapes"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == "ok", result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == "ok", result.error_message
+    assert result.value == expected
 
 
 def test_i_string_missing_interpolation_name_errors():

@@ -10,13 +10,12 @@ from slip.slip_core import Code, IString
 @pytest.mark.parametrize('value', [
     [1, 2], {'a': 1}, Code([[7]]), IString('{{missing}}'),
 ])
-def test_control_results_keep_original_identity(value):
-    with ScriptRunner() as runner:
-        runner.root_scope['original'] = value
-        runner.root_scope['same-object'] = lambda actual: actual is value
-        result = runner.handle_script('if [true] [original] |same-object')
-        assert result.status == 'ok', result.error_message
-        assert result.value is True
+def test_control_results_keep_original_identity(runner, value):
+    runner.root_scope['original'] = value
+    runner.root_scope['same-object'] = lambda actual: actual is value
+    result = runner.handle_script('if [true] [original] |same-object')
+    assert result.status == 'ok', result.error_message
+    assert result.value is True
 
 
 @pytest.mark.parametrize('expression', [
@@ -27,15 +26,14 @@ def test_control_results_keep_original_identity(value):
     'if (return 7) [0]', 'while (return 7) [0]',
     'foreach {x} (return 7) [0]', 'fn (return 7) [0]',
 ])
-def test_return_exits_all_remaining_call_and_control_positions(expression):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(
-            'f: fn {} [' + expression
-            + "; emit 'unexpected' 'continued'; 99]; f",
-        )
-        assert result.status == 'ok', result.error_message
-        assert result.value == 7
-        assert result.side_effects == []
+def test_return_exits_all_remaining_call_and_control_positions(runner, expression):
+    result = runner.handle_script(
+        'f: fn {} [' + expression
+        + "; emit 'unexpected' 'continued'; 99]; f",
+    )
+    assert result.status == 'ok', result.error_message
+    assert result.value == 7
+    assert result.side_effects == []
 
 
 def test_rendered_control_result_is_not_interpolated_again():
@@ -49,44 +47,42 @@ def test_rendered_control_result_is_not_interpolated_again():
 
 
 @pytest.mark.parametrize('depth', range(6))
-def test_recursive_walks_visit_each_node_exactly_once(depth):
+def test_recursive_walks_visit_each_node_exactly_once(runner, depth):
     node = 0
     for _ in range(depth):
         node = {'child': node}
-    with ScriptRunner() as runner:
-        runner.root_scope['node'] = node
-        result = runner.handle_script('''
-            state: scope #{calls: 0}
-            walk: fn {value} [
-                state.calls: + 1
-                if [(type-of value) = `dict`] [
-                    size: 1
-                    foreach {key} (keys value) [
-                        size: size + (walk value[key])
-                    ]
-                    size
-                ] [1]
-            ]
-            walk node
-        ''')
-        assert result.status == 'ok', result.error_message
-        assert result.value == depth + 1
-        assert runner.scope['state']['calls'] == depth + 1
+    runner.root_scope['node'] = node
+    result = runner.handle_script('''
+        state: scope #{calls: 0}
+        walk: fn {value} [
+            state.calls: + 1
+            if [(type-of value) = `dict`] [
+                size: 1
+                foreach {key} (keys value) [
+                    size: size + (walk value[key])
+                ]
+                size
+            ] [1]
+        ]
+        walk node
+    ''')
+    assert result.status == 'ok', result.error_message
+    assert result.value == depth + 1
+    assert runner.scope['state']['calls'] == depth + 1
 
 
 @pytest.mark.parametrize('depth', range(6))
-def test_pipe_recursion_has_linear_call_count(depth):
-    with ScriptRunner() as runner:
-        result = runner.handle_script('''
-            state: scope #{calls: 0}
-            walk: fn {depth} [
-                state.calls: + 1
-                if [depth = 0] [0] [1 |core-add (walk (depth - 1))]
-            ]
-        ''' + f'walk {depth}')
-        assert result.status == 'ok', result.error_message
-        assert result.value == depth
-        assert runner.scope['state']['calls'] == depth + 1
+def test_pipe_recursion_has_linear_call_count(runner, depth):
+    result = runner.handle_script('''
+        state: scope #{calls: 0}
+        walk: fn {depth} [
+            state.calls: + 1
+            if [depth = 0] [0] [1 |core-add (walk (depth - 1))]
+        ]
+    ''' + f'walk {depth}')
+    assert result.status == 'ok', result.error_message
+    assert result.value == depth
+    assert runner.scope['state']['calls'] == depth + 1
 
 
 @pytest.mark.parametrize(('expression', 'expected', 'reads'), [

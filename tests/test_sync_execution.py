@@ -84,7 +84,7 @@ def test_custom_awaitable_is_data_in_storage_and_synchronous_call_results():
     "identity: fn {value} [value]; identity stored",
     "true and stored", "false or stored",
 ])
-def test_assignment_and_deletion_preserve_opaque_awaitable_data(kind, source):
+def test_assignment_and_deletion_preserve_opaque_awaitable_data(runner, kind, source):
     class Deferred:
         def __await__(self):
             raise AssertionError("SLIP attempted to await stored data")
@@ -94,18 +94,17 @@ def test_assignment_and_deletion_preserve_opaque_awaitable_data(kind, source):
 
     value = deferred() if kind == "coroutine" else Deferred()
     try:
-        with ScriptRunner() as runner:
-            runner.scope["stored"] = value
-            runner.root_scope["stored"] = value
-            result = runner.handle_script(source)
-            if source == "alias: stored":
-                assert runner.scope["alias"] is value
-            elif source == "~stored":
-                assert "stored" not in runner.scope.bindings
-            if kind == "coroutine":
-                assert inspect.getcoroutinestate(value) == inspect.CORO_CREATED
-            assert result.status == "ok", result.error_message
-            assert result.value is value
+        runner.scope["stored"] = value
+        runner.root_scope["stored"] = value
+        result = runner.handle_script(source)
+        if source == "alias: stored":
+            assert runner.scope["alias"] is value
+        elif source == "~stored":
+            assert "stored" not in runner.scope.bindings
+        if kind == "coroutine":
+            assert inspect.getcoroutinestate(value) == inspect.CORO_CREATED
+        assert result.status == "ok", result.error_message
+        assert result.value is value
     finally:
         if kind == "coroutine":
             value.close()

@@ -22,7 +22,7 @@ The question behind SLIP is:
 
 > **How much of a language can emerge from a few visible, composable structures?**
 
-SLIP is a general-purpose scripting language. The current Python rewrite composes code blocks, signatures, scopes, paths and generic functions through a synchronous evaluator. Resolver transactions remain a deferred part of the design described below.
+SLIP is a general-purpose scripting language. The Python runtime composes code blocks, signatures, scopes, paths and generic functions through a synchronous evaluator. Local resolvers use that same evaluator.
 
 ## A Small, Visible Grammar
 
@@ -191,7 +191,22 @@ A variable name is a path with one segment. Property access, selection, and reso
 
 Paths also connect to code-as-data. Reading a `.slip` file through `file://` returns code without executing it. A program can inspect or modify that code, then deliberately execute it with `run` or `run-with`. `import` combines loading and module execution when that is what the caller wants.
 
-This makes code addressable in the same general way as other values. A future `slip://module` scheme could extend that model to language-level resources.
+The planned `slip://` protocol extends addressing to services on another
+process or machine. The owner executes supported filters and projections
+there. An HTTP path today decodes the response and queries it locally.
+
+### Typed collections and views (planned)
+
+Today, list queries return eager lists. The same path vocabulary should
+also work on typed lists. A table is a list of records stored by column.
+Use a declared record type or infer common columns from the data. Keep
+unusual fields in one extras dictionary per row. A missing field is
+different from a field containing `none`, regardless of storage.
+
+For a table, `wounded: players[.hp < 50]` would retain the selected rows
+without copying the records. `wounded.hp: + 10` would update those rows
+in the source. Typed columns let native array operations do eligible bulk
+work. A view confers no additional right to modify the source.
 
 ## Shadow, Don't Patch
 
@@ -219,9 +234,6 @@ This requires deliberate treatment of shared mutable values. Local rebinding est
 
 ## Resolvers Make Ownership Explicit
 
-This section describes the deferred resolver/transaction design; it is not yet
-implemented by the synchronous Python rewrite.
-
 First-class scopes are useful for objects and environments, but persistent multi-user systems introduce a harder question:
 
 > **Who owns the truth, and who is allowed to change it?**
@@ -241,10 +253,10 @@ apply-damage: fn {this: Combat, target-id, amount} [
 ]
 
 Combat |apply-damage 'p1' 10
--- Future resolver result: 90
+-- => 90
 ```
 
-Different resolvers can own different parts of the same application. Cross-domain reads use an explicitly read-only authority path, written `::`. Changes can be requested through transactions owned by the other resolver:
+Different resolvers can own different parts of the same application. `.` follows references. It cannot return another owner's private dictionary or list. `::` explicitly requests a value: select first, then deep-clone the result. The path is read-only; the returned data is yours. Changes to the original require a transaction owned by the other resolver:
 
 ```slip
 Combat: resolver #{ hp: #{ 'p1': 100 } }
@@ -266,10 +278,19 @@ apply-fire: fn {this: Combat, spatial: Spatial, target-id, amount} [
 
 room-id: Combat |apply-fire Spatial 'p1' 10
 #[room-id, Combat.hp['p1'], Spatial.on-fire['p1']]
--- Future resolver result: #['room.square', 90, true]
+-- => #['room.square', 90, true]
 ```
 
 The transaction reads the room through `spatial::room`; writes across that `::` boundary are rejected. It asks `Spatial` to record ignition by calling `apply-ignite` on that resolver. Ownership is expressed at the call and write sites.
+
+Each resolver has one writer. It buffers requests and runs transactions
+sequentially in queue order. Independent owners can run concurrently.
+A caller keeps its own turn while waiting for another owner, whose commit
+is independent. `this` sees a private shadow of pending changes. Success
+publishes them together; failure discards them. External readers see one
+committed state per path. Separate paths may see different commits.
+The programmer chooses
+which data belongs together. The runtime manages scheduling and retries.
 
 Workflows, records, ledgers, policy systems, and operational applications all contain state with an authoritative owner. Resolver transactions let those ownership boundaries participate in dispatch and path access.
 
@@ -297,9 +318,10 @@ The data boundary is explicit too:
 
 - `host-data` retrieves raw host-managed data.
 - `host-object` exposes live, dispatchable objects at the host boundary.
-- `as-slip` explicitly rehydrates typed values from ordinary data outside that boundary.
+- `as-slip` checks a selected object's Scope metadata and resolves its named prototype without copying the data.
 
-This keeps storage-shaped data useful on its own. Turning it into runtime objects is a visible operation with a defined place in the program.
+Both gateways preserve native objects. A mapping's metadata determines
+whether it behaves as a Scope, including when reached inside a list.
 
 Background I/O follows the same approach. Explicit submissions return native Futures from a Runner-owned worker. The host polls them and owns subsequent local state changes. The evaluator remains synchronous; local task/sleep suspension is deferred.
 
@@ -316,6 +338,8 @@ SLIP is an actively used research prototype. The current implementation includes
 - paths, collection queries, and file/HTTP resource schemes
 - modules loaded from files, HTTP resources, or code
 - references and derived cells
+- schemas for validating nested records and supplying defaults
+- local in-memory resolvers with one transaction queue per owner
 - explicit background I/O jobs, structured failures and executable documentation tests
 
 I am testing the language by building an interactive-fiction application. Its interacting actors, rules, paths, and long-lived state exercise the features together in a substantial domain. That application is a test of a general-purpose language, rather than a boundary around what the language is for.
@@ -324,4 +348,6 @@ The interpreter remains in Python because fast iteration still matters. Future d
 
 The design asks readers to learn some unfamiliar choices: left-to-right infix evaluation, explicit code values, and first-class scopes and paths. The intended payoff is that those same structures keep working as programs grow from small scripts into their own commands, objects, and stateful domains.
 
-For practical use, continue with [SLIP Scripting](<01 SLIP Scripting.md>), [SLIP Programs](<02 SLIP Programs.md>), or [SLIP Advanced](<03 SLIP Advanced.md>). The [StdLib Reference](<Appendix A - StdLib Reference.md>) gives the current contracts in detail.
+For practical use, start with [SLIP Scripting](<01 SLIP Scripting.md>).
+See [SLIP Concurrency](<05 SLIP Concurrency.md#what-can-i-rely-on>) for
+current resolver limits and the [StdLib Reference](<Appendix A - StdLib Reference.md>) for call forms.

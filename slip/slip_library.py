@@ -24,6 +24,7 @@ from .slip_core import (
     run_with, same_scope, scope_chain, scope_metadata, scope_parts,
     set_scope_parent, specificity,
 )
+from .slip_resolvers import OWNED, Resolver, WorkingRoot, check_write
 
 
 SOURCE = files(__package__).joinpath("root.slip").read_text(encoding="utf-8")
@@ -37,6 +38,8 @@ def extract_simple_param(sig):
 
 def foreach(sig, data, body, *, scope):
     names = [parameter.name for parameter in sig.parameters]
+    if "this" in names:
+        raise SyntaxError("`this` is reserved for resolver transactions")
     body = bind(body, scope, set(names))
     mapping = hasattr(data, "items")
     entries = local_items(data) if mapping else data
@@ -133,6 +136,8 @@ def has(container, key, *, scope=None):
 
 
 def update(target, patch):
+    if type(target) in OWNED:
+        check_write(target)
     try:
         target.update(patch)
     finally:
@@ -178,6 +183,8 @@ _TYPE_NAMES = {
 def type_of(value):
     name = _TYPE_NAMES.get(type(value))
     if name is None:
+        if type(value) in (Resolver, WorkingRoot):
+            return PathLiteral(Path(["resolver"]))
         if isinstance(value, Mapping):
             metadata = scope_metadata(value, mapping=True)
             name = "scope" if metadata is not None else "dict"
@@ -439,6 +446,9 @@ def where(function, condition, *, scope):
         raise TypeError("where expects a function and Code")
     methods = function.methods if isinstance(function, Generic) else [function]
     for method in methods:
+        if type(method.meta["guards"]) in OWNED:
+            check_write(method.meta["guards"])
+    for method in methods:
         names = {p.name for p in method.sig.parameters}
         if method.sig.rest:
             names.add(method.sig.rest)
@@ -453,7 +463,12 @@ def example(function, description):
     if (not isinstance(function, (Lambda, Generic))
             or not isinstance(description, Sig)):
         raise TypeError("example expects a function and a signature")
-    function.meta.setdefault("examples", []).append(description)
+    if type(function.meta) in OWNED:
+        check_write(function.meta)
+    examples = function.meta.setdefault("examples", [])
+    if type(examples) in OWNED:
+        check_write(examples)
+    examples.append(description)
     return function
 
 

@@ -7,6 +7,20 @@ import pytest
 from slip import slip_core as core
 
 
+def test_inline_guard_after_final_bare_type(runner):
+    result = runner.handle_script("""
+        Parcel: scope #{}
+        route: fn {item} ['truck']
+        route: fn {item: Parcel |where item.kg <= 5} ['bike']
+        rate: fn {x} [0]
+        rate: fn {x: int |where x > 0 -> int} [x * 2]
+        #[rate 3, rate -1, rate 1.5,
+          route (create Parcel [kg: 2]), route (create Parcel [kg: 9])]
+    """)
+    assert result.status == 'ok', result.error_message
+    assert result.value == [6, 0, 0, 'bike', 'truck']
+
+
 @pytest.mark.parametrize(('fields', 'expected'), [
     ({}, 'dict'),
     ({'meta': {'headers': {}}}, 'dict'),

@@ -128,9 +128,11 @@ rules:
       - subgrammar:
           file: "slip_grammar.yaml"
           rule: "path_literal"
-          placeholder: { ast: { tag: "expr", leaf: true }, regex: "(?:(?!->)[^,}])+" }
-      # Fallback: keep legacy behavior (treat as raw expr text) for types/unions/etc.
-      - { ast: { tag: "expr", leaf: true }, regex: '(?:(?!->)[^,}])+' }
+          placeholder: { ast: { tag: "expr", leaf: true }, regex: '(?:(?!->|\|where\b)[^,}])+' }
+      # Stop bare annotations before a guard, but keep quoted example values intact.
+      - ast: { tag: "expr", leaf: true }
+        regex: |-
+          (?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|(?!->|\|where\b)[^,}])+
 
   sig_union:
     ast: { tag: "sig-union" }

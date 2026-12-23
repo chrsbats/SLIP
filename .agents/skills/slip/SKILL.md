@@ -1,6 +1,6 @@
 ---
 name: slip
-description: Write idiomatic SLIP using synchronous execution, explicit background I/O, local rebinding, and explicit as-slip rehydration.
+description: Write idiomatic SLIP with synchronous calls, native data, explicit I/O jobs and local resolvers.
 ---
 
 # SKILL.md
@@ -15,6 +15,7 @@ Read these first if you need more detail:
 - `docs/02 SLIP Programs.md`
 - `docs/03 SLIP Advanced.md`
 - `docs/04 SLIP Best Practices.md`
+- `docs/05 SLIP Concurrency.md`
 - `docs/Appendix A - StdLib Reference.md`
 - `docs/Appendix B - SLIP Style Guide.md`
 
@@ -173,8 +174,8 @@ Extending the same generic object remains visible through its captured reference
 
 Preferred style:
 
-- `kebab-case` for normal functions and values
-- `PascalCase` for prototypes, schemas, and type-like names
+- `kebab-case` for functions, variables and parameters, including service references like `customer-bank: Bank`
+- `PascalCase` for prototypes, schemas, type aliases and named resolver services like `Bank` in `this: Bank`
 - keep simple functions short
 - use explicit `return` in longer multi-line bodies when it improves clarity
 
@@ -219,6 +220,9 @@ Don't rebuild arguments from `current-scope` or edit a Sig to forward a
 call. Reserve signature reflection for inspecting or changing an interface.
 
 ## 8. Dispatch rules to follow
+
+Use `fn {x: int |where x > 0} [x]` for a typed, guarded method.
+You can also attach the guard after the body: `fn {x: int} [x] |where [x > 0]`.
 
 Current dispatch model:
 
@@ -280,14 +284,14 @@ Use these as the default building blocks:
 - `create` for instances
 - `inherit` for prototype linkage
 - `with` for fluent configuration
-- `resolver` for future authority-rooted transactional writes (deferred in 0.3)
+- `resolver` for local, owner-rooted transactional writes in Python
 - `ref` and `cell` for derived/observed values
 
 Use this rule of thumb:
 
 - plain dict/list when the data is local and does not need ownership rules
 - `scope`/prototype when many values share defaults or behavior shape
-- the host owns domain write policy in 0.3; resolver/`this` authority is deferred
+- use `this: Owner` first and root all writes to private data at `this`
 
 Example:
 
@@ -298,7 +302,9 @@ Player: scope #{} |inherit Character
 p: create Player |with [ hp: 150 ]
 ```
 
-Future resolver example (not executable in 0.3):
+For sequential rules use ordinary functions. Use `schema` and `validate`
+for record shape, defaults and optional fields. When callers can race,
+put the check and update in one transaction:
 
 ```slip
 Combat: resolver #{
@@ -313,13 +319,35 @@ apply-damage: fn {this: Combat, target-id, amount} [
 ]
 ```
 
+Keep the check and write in one `this: Owner`
+method. Trusted local code can add methods by ordinary multidispatch.
+The runtime queues transactions per owner. `.` follows references; requesting
+private lists, dictionaries, Code, signatures or paths that way fails.
+`::` is read-only and deep-clones
+only the final result. A saved value is independent. `this` and references
+obtained through it see the request's shadow. Only `this` authorizes writes.
+Success publishes changes together; failure discards them. External reads
+see committed data one path at a time. For several fields use one path or
+a queued method. Construction,
+arguments, writes of outside data into `this` and results isolate native
+dicts, lists and editable syntax. Links within one owner and service handles stay shared. Independent
+owners commit separately. The caller decides how to compensate.
+
+Lookup at submission requires a published name. Queued calls select
+overloads in their turn, including earlier committed extensions.
+Request UUIDs deduplicate delivery, not repeated calls. The owner releases
+the record once delivery and execution finish; retained jobs still work.
+
+Typed table views, persistent resolver recovery and remote `slip://` queries
+are future work. Ordinary list filters and plucks return eager lists today.
+
 ## 11. Outcomes and effects
 
 Return ordinary values on success. Use `fail` for failures and `do` when the caller needs to inspect one.
 
 - final expression for ordinary success
 - `return value` for early success
-- `fail value` or `fail code value` for structured failure
+- `fail value` uses code `error`; use `fail code value` for a specific code
 - `do [ ... ]` to capture a failure and effects as an Outcome
 
 Use `print` for standard output.
@@ -409,7 +437,7 @@ with ScriptRunner(host_data=load_from_db) as runner:
 
 Prefer a narrow gateway over exposing a large host graph directly.
 
-## 13. `as-slip` for typed rehydration
+## 13. `as-slip` for checking Scope metadata
 
 `as-slip` validates Scope metadata and resolves the selected object's named
 prototype. It retains the original dict/list/RD/RL; it does not copy or walk the
@@ -451,8 +479,8 @@ When the data comes from the host persistence boundary, prefer:
 
 ## 14. Background work
 
-Local evaluation is synchronous and runs to completion. The host owns timers,
-scheduling and local state changes. Use `submit` for external I/O and poll its
+Local evaluation is synchronous and runs to completion. The host owns gameplay
+timers. Use `submit` for external I/O and poll its
 native Future; collect a completed result before applying local changes.
 
 <!-- slip-test: fragment -->
@@ -461,11 +489,15 @@ job: submit `https://example.test/data`
 if [job-done job] [data: job-result job]
 ```
 
-Each Runner owns one worker by default; `ScriptRunner(background_io=False)` opts
-out and rejects submission while retaining foreground HTTP. Use `with` in Python, or
+Each Runner owns one I/O worker by default; `ScriptRunner(background_io=False)` opts
+out and rejects I/O submission while retaining foreground HTTP. Use `with` in Python, or
 call `runner.close()` at host shutdown. Native async functions must be submitted
-explicitly. Local SLIP `task`/`sleep` suspension and resolver transactions remain
-deferred; do not use them as working features of the synchronous runtime.
+explicitly. Local SLIP `task`/`sleep` suspension remains deferred.
+
+Ordinary resolver calls wait. For a job use
+`submit apply-damage #[Combat, 'id:player-1', 10]`.
+The owner processes its queue automatically, independently of background I/O.
+Retries reuse the request UUID; writing the call twice creates two requests.
 
 ### Randomness
 

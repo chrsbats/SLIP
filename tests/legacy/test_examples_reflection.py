@@ -49,11 +49,10 @@ from slip import ScriptRunner
                  'id:test.1',
                  id="builtin_id_annotation"),
 ])
-def test_values(source, expected):
-    with ScriptRunner() as runner:
-        result = runner.handle_script(source)
-        assert result.status == 'ok', result.error_message
-        assert result.value == expected
+def test_values(runner, source, expected):
+    result = runner.handle_script(source)
+    assert result.status == 'ok', result.error_message
+    assert result.value == expected
 
 
 def test_example_failure_is_structured():
@@ -218,19 +217,18 @@ def test_examples_keep_signature_identity_and_float_samples():
 @pytest.mark.parametrize('description', [
     '{x: missing -> none}', '{x: 1 -> missing}',
 ])
-def test_preparation_errors_are_structured_and_testing_continues(description):
-    with ScriptRunner() as runner:
-        result = runner.handle_script('''
-            f: fn {x} [emit 'sample' x; x]
-            example f ''' + description + '''
-            example f {x: 2 -> 2}
-            test f
-        ''')
-        assert result.status == 'err'
-        assert result.error['code'] == PathLiteral(Path(['test-failed']))
-        assert result.error['data'][0]['index'] == 0
-        assert 'missing' in result.error['data'][0]['err']
-        assert result.side_effects == [{'topics': ['sample'], 'message': 2}]
+def test_preparation_errors_are_structured_and_testing_continues(runner, description):
+    result = runner.handle_script('''
+        f: fn {x} [emit 'sample' x; x]
+        example f ''' + description + '''
+        example f {x: 2 -> 2}
+        test f
+    ''')
+    assert result.status == 'err'
+    assert result.error['code'] == PathLiteral(Path(['test-failed']))
+    assert result.error['data'][0]['index'] == 0
+    assert 'missing' in result.error['data'][0]['err']
+    assert result.side_effects == [{'topics': ['sample'], 'message': 2}]
 
 
 def test_inline_examples_retain_float_samples_without_inferred_methods():

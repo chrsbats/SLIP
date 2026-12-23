@@ -108,6 +108,57 @@ def test_assigned_dynamic_binder_shadows_the_same_names_as_a_plain_call():
     """), scope) == 7
 
 
+def test_update_pipe_can_bind_names_from_the_old_value():
+    scope = library.library_scope()
+    scope.update(target=operator.add, items=[operator.sub])
+    assert core.execute(parse("""
+        work: fn {sig} [
+            sig: |foreach items [none]
+            target 10 3
+        ]
+        work {target}
+    """), scope) == 7
+
+
+def test_unary_update_can_bind_but_defining_an_alias_does_not_call_it():
+    scope = library.library_scope()
+    calls = []
+
+    def install(sig, *, scope):
+        calls.append(sig)
+        scope[sig.parameters[0].name] = operator.sub
+
+    install.meta = {"binds": 0}
+    scope.update(target=operator.add, install=install)
+    assert core.execute(parse("""
+        work: fn {sig} [
+            alias: |install
+            sig: |install
+            target 10 3
+        ]
+        work {target}
+    """), scope) == 7
+    assert len(calls) == 1
+
+
+def test_inserted_live_pipe_discovers_a_binder_without_reading_it():
+    scope = library.library_scope()
+    scope.update(target=operator.add, items=[operator.sub])
+    reads = []
+
+    def reader(frame):
+        reads.append(frame)
+        return frame["foreach"]
+
+    source = parse("{target} |foreach items [none]; target 10 3")
+    source[0][1] = core.Pipe(reader=reader)
+    code = core.bind(source, scope)
+    assert not reads
+    frame = core.Scope(parent=scope)
+    assert core.execute(code, frame) == 7
+    assert reads == [frame]
+
+
 @pytest.mark.parametrize("source, expected, stored", [
     ("players.hp[< 50]", [10], {"hp": 10}),
     ("players.hp[< 50]: + 1", [11], {"hp": 11}),

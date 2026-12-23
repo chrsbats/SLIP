@@ -1,4 +1,33 @@
-# Unreleased fixes
+# SLIP v0.4.0 — local resolvers and named calls
+
+## Local ownership
+
+- Give related state one owner with `resolver`. Methods with a typed
+  `this` receiver run in queue order. Ordinary calls wait; `submit`
+  returns a job. Independent owners can progress concurrently.
+- A request reads its pending changes through `this`. Successful requests
+  publish them together. An escaping failure discards that owner's
+  changes, while completed calls on other owners stand.
+- Read a committed value with `::`. Selection happens before copying.
+  Separate paths can straddle a commit. Root private writes at `this`;
+  aliases do not grant write authority. `this` is reserved for transactions.
+- Delivery retries reuse a UUID and share a result. These are local,
+  in-memory queues. There is no durable recovery, remote RPC or general
+  background SLIP task execution in this release.
+
+See [SLIP Concurrency](<docs/05 SLIP Concurrency.md>) for practical examples.
+
+## Calls and editable Code
+
+- `call` accepts positional lists, named dictionaries or both. Each
+  overload binds its own arguments. `wrap`, `partial` and public JSON
+  commands preserve names and argument identity through forwarding.
+- Typed inline guards can precede a return annotation. Function bodies
+  reuse prepared expressions while retaining live parameters. Independent
+  block evaluations isolate editable paths and signatures. Editing a
+  saved row changes the next execution of that block.
+
+## Embedding and compatibility
 
 - Fresh `ScriptRunner` construction loads bundled `root.slip` through the existing
   persistent unbound-Code cache. Cache hits avoid stdlib parsing while retaining
