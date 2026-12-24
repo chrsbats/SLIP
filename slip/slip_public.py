@@ -57,6 +57,12 @@ def literal(value):
     raise ValueError("Public source calls require literals")
 
 
+def visible_parameters(sig, host_parameters):
+    fixed = [p for p in sig.parameters if p.name not in host_parameters]
+    rest = sig.rest if sig.rest and sig.rest not in host_parameters else None
+    return fixed, rest
+
+
 class PublicModule:
     def __init__(self, runner, exports):
         self.runner, self.exports = runner, exports
@@ -75,9 +81,8 @@ class PublicModule:
         forms = []
         for method in methods:
             properties = {}
-            for parameter in method.sig.parameters:
-                if parameter.name in host_parameters:
-                    continue
+            parameters, rest = visible_parameters(method.sig, host_parameters)
+            for parameter in parameters:
                 description = json_type(parameter.annotation) \
                     if parameter.is_typed else {"type": "string"}
                 if description is None:
@@ -88,8 +93,8 @@ class PublicModule:
                     "type": "object", "required": list(properties),
                     "properties": properties, "additionalProperties": False,
                 }
-                if method.sig.rest and method.sig.rest not in host_parameters:
-                    properties[method.sig.rest] = {"type": "array"}
+                if rest:
+                    properties[rest] = {"type": "array"}
                 if description not in forms:
                     forms.append(description)
         return forms
@@ -169,19 +174,14 @@ class PublicModule:
         methods = function.methods if isinstance(function, Generic) \
             else [function]
         for method in methods:
-            parameters = [p for p in method.sig.parameters
-                          if p.name not in host_parameters]
-            if len(values) < len(parameters) or (
-                not method.sig.rest and len(parameters) != len(values)
-            ):
+            parameters, rest = visible_parameters(method.sig, host_parameters)
+            if len(values) < len(parameters) or (not rest and len(values) > len(parameters)):
                 continue
             command = {"function": head.keys[0], "arguments": {
                 p.name: value for p, value in zip(parameters, values)
             }}
-            if method.sig.rest and method.sig.rest not in host_parameters:
-                command["arguments"][method.sig.rest] = values[
-                    len(parameters):
-                ]
+            if rest:
+                command["arguments"][rest] = values[len(parameters):]
             try:
                 forms = self._forms(method, host_parameters)
                 if not forms:

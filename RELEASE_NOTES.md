@@ -1,3 +1,21 @@
+# SLIP v0.4.1 — Python interpreter bug fixes
+
+- Assignments inside nested functions no longer change which callable an
+  enclosing function captures. Inspecting editable Code preserves its last
+  successfully prepared form.
+- Plucks and filters now read references and cells like scalar paths. A
+  predicate reuses the value it tested. Deleting a reference returns its
+  value and removes only the addressed slot.
+- Public commands no longer silently discard extra positional arguments
+  when the host supplies the rest parameter.
+- Resolver transactions preserve private aliases across link deletion.
+  Removing a link does not grant write access through a retained alias.
+
+The [interpreter walkthrough](<docs/Interpreter walkthrough.md>) traces
+binding, execution, selection and dispatch in the Python runtime.
+
+---
+
 # SLIP v0.4.0 — local resolvers and named calls
 
 ## Local ownership

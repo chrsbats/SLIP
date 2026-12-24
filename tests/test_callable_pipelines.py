@@ -44,6 +44,47 @@ def test_complete_binding_uses_the_pipe_target_once(form):
     assert core.execute(code, scope) == expected
 
 
+@pytest.mark.parametrize('child', [
+    'rows[.hp = (foreach {op} #[1] [none])]',
+    '#{value: foreach {op} #[1] [none]}',
+])
+def test_child_binder_keeps_outer_capture_direct(child):
+    scope = core.Scope(parent=library_scope())
+    scope.update(op=core.add, rows=[])
+    code = core.bind(parse(child + '; op 10 3'), scope)
+    saved = code.stacks[-1]
+    scope['op'] = lambda a, b: a - b
+    with patch.object(scope, 'lookup', wraps=scope.lookup) as lookup, \
+            patch.object(core, 'convert', side_effect=AssertionError):
+        assert core.execute(code, scope) == core.execute(code, scope) == 13
+    assert all(call.args[0] != 'op' for call in lookup.call_args_list)
+    assert code.stacks[-1] is saved and saved[0] is core.add
+
+
+@pytest.mark.parametrize('in_place', [False, True])
+def test_predicate_sees_later_binder_in_its_enclosing_call(in_place):
+    scope = core.Scope(parent=library_scope())
+    scope.update(op=core.add, rows=[{'hp': 7}, {'hp': 13}], ops=[lambda a, b: a - b])
+    code = core.bind(parse('''
+        before: [rows[.hp = (op 10 3)]]
+        foreach {op} ops [none]
+        do before
+    '''), scope)
+    receiver = scope if in_place else core.Scope(parent=scope)
+    assert core.execute(code, receiver)['value'] == [{'hp': 7}]
+
+
+def test_nested_shadow_checks_stop_before_the_outer_definition():
+    scope = core.Scope(parent=library_scope())
+    scope.update(op=core.add, rows=[{'hp': 7}, {'hp': 13}])
+    code = core.bind(parse('''
+        foreach {op} #[] [none]
+        #{matches: rows[.hp = (op 10 3)]}
+    '''), scope)
+    scope['op'] = lambda a, b: a - b
+    assert core.execute(code, core.Scope(parent=scope)) == {'matches': [{'hp': 13}]}
+
+
 def test_later_binder_can_shadow_an_alias_in_an_earlier_block():
     scope = core.Scope(parent=library_scope())
     scope.update(x=5, op=core.Pipe(core.add), ops=[scope['-']])

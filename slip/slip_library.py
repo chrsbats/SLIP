@@ -310,6 +310,16 @@ def replace(source, old, new):
     return result
 
 
+def _field_marker(field, native):
+    """A native frame may inherit its marker. Mapping markers are local."""
+    if not native:
+        return field.get("__marker__")
+    try:
+        return field.lookup("__marker__")
+    except KeyError:
+        return None
+
+
 def validate(data, schema, *, scope):
     chain = list(scope_chain(scope_parts(schema), scope))
     if not chain:
@@ -326,6 +336,8 @@ def validate(data, schema, *, scope):
             known = scope_parts(prototype)
     if not isinstance(data, Mapping):
         raise TypeError("validate expects a mapping")
+    default = PathLiteral(Path(["default"]))
+    optional = PathLiteral(Path(["optional"]))
 
     def nested_schema(spec, field, mapping, native):
         if known is None:
@@ -352,26 +364,20 @@ def validate(data, schema, *, scope):
             native = mapping and (
                 known[2] if field is prototype else isinstance(field, Scope)
             )
-            if native:
-                try:
-                    marker = field.lookup("__marker__")
-                except KeyError:
-                    marker = None
-            else:
-                marker = field.get("__marker__") if mapping else None
+            marker = _field_marker(field, native) if mapping else None
             owner = member_owner(receiver, name, scope)
             if owner is None:
-                if marker == PathLiteral(Path(["default"])):
+                if marker == default:
                     output[name] = field.lookup("value") if native \
                         else field["value"]
-                elif marker != PathLiteral(Path(["optional"])):
+                elif marker != optional:
                     errors.append({"field": name,
                                    "error": "field is required"})
                 continue
             source, _, frame = owner
             value = source.lookup(name) if frame else source[name]
             spec = field
-            if marker == PathLiteral(Path(["optional"])):
+            if marker == optional:
                 spec = field.lookup("type") if native else field["type"]
             spec, kind = resolve_spec(spec, scope)
             parents = nested_schema(spec, field, mapping, native)

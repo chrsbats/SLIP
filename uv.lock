@@ -176,14 +176,14 @@ toml = [
 
 [[package]]
 name = "etcher"
-version = "0.2.0"
+version = "0.2.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "python-ulid" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/29/c7/078b41b5f83e1ac9cd9addedf62719e35a5a36657c94388c6b58c6711321/etcher-0.2.0.tar.gz", hash = "sha256:3bdd29e0d48c5c35a549ebdc203b29a4fba0064d60314744c881a9b68461662c", size = 40630, upload-time = "2026-04-01T11:31:16.64Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/b4/f2/7a1a2a06f69eaad1aae544e5f1e1a1a06c676fbde918dab722bf92680540/etcher-0.2.3.tar.gz", hash = "sha256:a428b94fe6a4978f8fd16bcf72b96353b61377dcea5ef0552d6c9aee08581b94", size = 46362, upload-time = "2026-10-23T04:59:25.63Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6b/3d/b20e87aa87c126c8264f96e6278b252dfdaed75a7cd24a8abcb5985e6814/etcher-0.2.0-py3-none-any.whl", hash = "sha256:715613e4faf9a3c52910b0e2ce222749913c891ae98b6b41015bef7173fa0fd6", size = 19517, upload-time = "2026-04-01T11:31:15.254Z" },
+    { url = "https://files.pythonhosted.org/packages/ad/21/4b717a134762f168798b435eb4d88143c2f96599502dca163bd6d755618b/etcher-0.2.3-py3-none-any.whl", hash = "sha256:0bbf010e955325172632a1d2dad5099b01a10de91d719b18f26550a2130182b2", size = 21849, upload-time = "2026-10-23T04:59:20.611Z" },
 ]
 
 [[package]]
@@ -934,7 +934,7 @@ wheels = [
 
 [[package]]
 name = "slip"
-version = "0.4.0"
+version = "0.4.1"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },

@@ -16,7 +16,8 @@ def test_prepared_scalar_writes_never_select_destinations():
     scope = core.language_scope()
     code = core.bind(parse('i: 5; i: i + 1; i: + 4'), scope, {'i'})
     with patch.object(core.Write, '__call__', side_effect=AssertionError), \
-            patch.object(core, 'targets', side_effect=AssertionError):
+            patch.object(core, 'expand_one', side_effect=AssertionError), \
+            patch.object(core, 'finish_many', side_effect=AssertionError):
         assert core.execute(code, scope) == scope['i'] == 10
 
 
@@ -411,7 +412,8 @@ def test_builtin_method_lookup_does_not_keep_the_container_alive():
 def test_ordinary_nested_paths_do_not_enter_selection():
     scope = core.language_scope()
     scope["obj"] = {"child": {"hp": 10}}
-    with patch.object(core, "targets", side_effect=AssertionError("select")):
+    with patch.object(core, "expand_one", side_effect=AssertionError("expand")), \
+            patch.object(core, "finish_many", side_effect=AssertionError("select")):
         assert core.execute(parse("obj.child.hp"), scope) == 10
         assert core.execute(parse("obj.child.hp: 20"), scope) == 20
         assert core.execute(parse("obj.child.hp: + 2"), scope) == 22

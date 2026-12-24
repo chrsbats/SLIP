@@ -108,6 +108,30 @@ def test_assigned_dynamic_binder_shadows_the_same_names_as_a_plain_call():
     """), scope) == 7
 
 
+@pytest.mark.parametrize("access", [
+    "xs(target: 0)", "xs[(target: 0)]", "xs[(target: 0):1]",
+    "xs[0:target: 0]", "xs(target: 0): 1",
+])
+def test_path_calculations_assign_in_the_enclosing_frame(access):
+    scope = library.library_scope()
+    scope["target"] = lambda: 99
+    source = "f: fn {xs} [" + access + "; target]; f #[1]"
+    assert core.execute(parse(source), scope) == 0
+
+
+def test_later_computed_binder_affects_an_earlier_block():
+    scope = library.library_scope()
+    scope["target"] = lambda: 99
+    assert core.execute(parse("""
+        work: fn {xs} [
+            before: [target]
+            xs(foreach {target} #[0] [none]; 0)
+            do before
+        ]
+        (work #[1]).value
+    """), scope) == 0
+
+
 def test_update_pipe_can_bind_names_from_the_old_value():
     scope = library.library_scope()
     scope.update(target=operator.add, items=[operator.sub])
@@ -180,6 +204,65 @@ def test_filter_consumes_the_value_that_passed(source, expected, stored):
     scope["players"] = [player]
     assert core.execute(core.bind(parse(source), scope), scope) == expected
     assert player.reads == 1 and player == stored
+
+
+@pytest.mark.parametrize("path", [
+    "rows.x", "rows::x", "rows[:].x", "rows.x[> 0]", "rows[.ok].x",
+])
+def test_selected_cell_is_read_once_per_result(path):
+    scope = library.library_scope()
+    code = parse("""
+        n: 5
+        obj: #{ok: true, x: cell {} [emit 'read' n; n]}
+        rows: #[obj]
+        n: 8
+    """ + path)
+    assert core.execute(code, scope) == [8]
+    assert scope.effects == [{"topics": ["read"], "message": 8}]
+
+
+def test_selected_references_follow_replacement_and_copy_only_final_values():
+    scope = library.library_scope()
+    core.execute(parse("""
+        state: #{hp: 10}
+        obj: #{x: ref `state`}
+        rows: #[obj, obj]
+        state: #{hp: 30}
+    """), scope)
+    assert core.execute(parse("rows.x.hp"), scope) == [30, 30]
+    first, second = core.execute(parse("rows::x"), scope)
+    assert first is second and first is not scope["state"]
+    assert first == {"hp": 30}
+
+
+@pytest.mark.parametrize("path", ["rows.hp", "rows[:].hp", "rows[.hp > 0].hp"])
+def test_selection_follows_derived_rows_without_writing_through_them(path):
+    reads = []
+    row = {"hp": 10}
+    scope = core.language_scope()
+    scope["rows"] = [core.Get(lambda scope: reads.append(1) or row)]
+    assert core.execute(parse(path), scope) == [10]
+    assert reads == [1]
+    with pytest.raises(PermissionError, match="read-only"):
+        core.execute(parse(path + ": 20"), scope)
+    assert reads == [1] and row == {"hp": 10}
+
+
+@pytest.mark.parametrize("path", ["obj.x", "rows.x", "rows.x[> 0]"])
+def test_updates_reject_derived_fields_before_invoking_them(path):
+    scope = core.language_scope()
+    obj = {"x": core.Get(lambda scope: pytest.fail("read during write"))}
+    scope.update(obj=obj, rows=[obj])
+    with pytest.raises(PermissionError, match="read-only"):
+        core.execute(parse(path + ": + 1"), scope)
+
+
+@pytest.mark.parametrize("path", ["~obj.x", "~rows.x"])
+def test_removing_a_reference_returns_its_value_and_only_removes_the_slot(path):
+    scope = library.library_scope()
+    core.execute(parse("n: 3; obj: #{x: ref `n`}; rows: #[obj]"), scope)
+    assert core.execute(parse(path), scope) == 3
+    assert scope["obj"] == {} and scope["n"] == 3
 
 
 def test_bound_code_owns_its_rows_and_reuses_edits_in_one_scope():

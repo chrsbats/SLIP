@@ -146,17 +146,32 @@ def test_empty_persistent_list_iteration_is_a_noop(store, snapshots):
 
 
 def test_persistent_sequence_contains_uses_its_native_protocol(
-    store, snapshots,
+    store, snapshots, monkeypatch,
 ):
     store['tags'] = ['a', 'b']
     data = store['tags']
+    # Older Etcher versions snapshot on membership; newer ones search lazily.
+    keys = ['a', 'b', 'c']
+    assert [key in data for key in keys] == [True, True, False]
+    native_snapshots = snapshots.copy()
+    snapshots.clear()
+    contains = RL.__contains__
+    calls = []
+
+    def track(sequence, key):
+        assert sequence is data
+        calls.append(key)
+        return contains(sequence, key)
+
+    monkeypatch.setattr(RL, '__contains__', track)
     with ScriptRunner(host_data=lambda key: data) as runner:
         result = runner.handle_script(
             "tags: host-data 'tags'; #['a' in tags, 'b' in tags, 'c' in tags]",
         )
         assert result.status == 'ok', result.error_message
         assert result.value == [True, True, False]
-        assert snapshots == [data.uid] * 3
+        assert calls == keys
+        assert snapshots == native_snapshots
 
 
 @pytest.mark.parametrize('key', ['probe', 'tags'])

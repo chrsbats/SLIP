@@ -4,16 +4,18 @@ import copy
 from collections import Counter
 from collections.abc import Mapping, MutableMapping, MutableSequence, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from contextvars import ContextVar
 from operator import index
 from threading import Condition, RLock
 from uuid import uuid4
 
+from .slip_persistence import active_metadata
+
 
 active_services = ContextVar("resolver_services", default=None)
 current_owner = ContextVar("resolver_owner", default=None)
-reading = ContextVar("resolver_reads", default=())
+# None outside a path, otherwise the owners held until its final copy.
+reading = ContextVar("resolver_reads", default=None)
 
 
 class PrivateDict(dict):
@@ -185,28 +187,31 @@ OWNED = (*PRIVATE, Resolver)
 _DATA = (dict, list, *PRIVATE)
 
 
-def copy_symbol(value, memo, owner=None):
-    """Copy editable rows and record fields through the same graph boundary."""
-    from .slip_core import Code
+def reflected_fields(value):
+    """Only these fields cross ownership. Prepared work and closures stay put."""
+    from .slip_core import Code, Generic, Lambda
 
-    code = isinstance(value, Code)
-    storage = value.data if code else vars(value)
-    if owner and type(storage) in PRIVATE and storage.owner is owner:
-        return value
+    if isinstance(value, Code):
+        return ("data", "locations")
+    if isinstance(value, Generic):
+        return ("meta", "implementations", "interface")
+    if isinstance(value, Lambda):
+        return ("meta", "sig", "body")
+    return ()
+
+
+def copy_reflected(value, memo, transfer):
+    """Copy the editable part of a definition, retaining its prepared work."""
     result = type(value).__new__(type(value))
-    if owner:
-        memo[id(value)] = value, result
-        transfer = owner.admit
-    else:
-        memo[id(value)] = result
-        transfer = clone_data
-    if code:
-        # Keep captured instructions until an edit, never share editable rows.
+    memo[id(value)] = value, result
+    names = reflected_fields(value)
+    if names:
         result.__dict__ = vars(value).copy()
-        result.data = transfer(storage, memo)
-        result.locations = transfer(value.locations, memo)
+        for name in names:
+            setattr(result, name, transfer(getattr(value, name), memo))
     else:
-        result.__dict__ = transfer(storage, memo)
+        # A symbolic record (path, signature, etc.) is editable in full.
+        result.__dict__ = transfer(vars(value), memo)
     return result
 
 
@@ -224,11 +229,13 @@ def clone_data(value, memo=None):
         memo = {}
     key = id(value)
     if key in memo:
-        return memo[key]
+        return memo[key][1]
     if type(value) in _SYMBOL_TYPES:
-        return copy_symbol(value, memo)
-    result = memo[key] = value.copy()
-    for name, item in (result.items() if type(result) is dict else enumerate(result)):
+        return copy_reflected(value, memo, clone_data)
+    result = value.copy()
+    memo[key] = value, result
+    children = result.items() if type(result) is dict else enumerate(result)
+    for name, item in children:
         result[name] = clone_data(item, memo)
     return result
 
@@ -251,21 +258,13 @@ def shadow_write(container, key, value=_DELETED, memo=None):
         type(container) not in SHADOWS and type(container) not in _SYMBOL_TYPES
     ):
         raise PermissionError("Committed writes require a resolver transaction on this owner")
-    if memo is None:
-        memo = {}
-    if isinstance(key, slice):
-        removed = container[key]
-        if value is not _DELETED:
+    if value is not _DELETED:
+        if memo is None:
+            memo = {}
+        if isinstance(key, slice):
             value = [owner.admit(item, memo) for item in value]
-    else:
-        if type(container) is ShadowList:
-            old = container[key] if key is not None else None
-        elif isinstance(container, ShadowDict):
-            old = container.get(key)
         else:
-            old = getattr(container, "annotation" if key == "type" else key, None)
-        removed = (old,)
-        value = owner.admit(value, memo)
+            value = owner.admit(value, memo)
     if type(container) is ShadowList:
         container.edit(key, value)
     elif isinstance(container, ShadowDict):
@@ -276,9 +275,6 @@ def shadow_write(container, key, value=_DELETED, memo=None):
         else:
             container[key] = owner.view(value)
         owner.edited[id(container)] = container
-    for item in removed:
-        if type(item) in PRIVATE or type(item) in _SYMBOL_TYPES or callable(item):
-            owner.removed.append(owner.original(item))
     if isinstance(key, slice) and value is not _DELETED:
         return [owner.view(item) for item in value]
     return owner.view(value)
@@ -286,6 +282,7 @@ def shadow_write(container, key, value=_DELETED, memo=None):
 
 class Services:
     def __init__(self):
+        self.metadata = active_metadata.get()
         self.lock = RLock()
         self.roots = {}
         self.closed = False
@@ -306,7 +303,6 @@ class Services:
             root["meta"] = owner.admit(root["meta"], memo)
             root["meta"]["resolver"] = True
             root.owner = owner
-            owner.added.clear()
             self.roots[id(root)] = owner
         return root
 
@@ -320,42 +316,67 @@ class Services:
 
 
 class Owner:
+    """One queue per service. Only its active turn uses the shadows.
+
+    Committed containers hold original links. Reads substitute views lazily;
+    stores turn those views back into links, copying only incoming data.
+    """
+
     def __init__(self, services, root):
         self.services = services
         self.root = root
         self.queue = ThreadPoolExecutor(1, thread_name_prefix="slip-resolver")
         self.requests = {}
+        self.waiting_for = Counter()
         self.publication = Condition()
         self.readers = 0
+        self.reset_turn()
+
+    def reset_turn(self):
+        """Only the current writer owns these links and pending changes."""
+        self.working = None
         self.views = {}
         self.originals = {}
         self.edited = {}
-        self.added = []
-        self.removed = []
-        self.waiting_for = Counter()
+
+    def turn(self, operation):
+        """Run one writer. Copy its answer before publishing any changes."""
+        metadata = active_metadata.set(self.services.metadata)
+        services = active_services.set(self.services)
+        token = current_owner.set(self)
+        try:
+            self.working = self.view(self.root)
+            result = clone_data(operation())
+            self.commit()
+            return result
+        finally:
+            current_owner.reset(token)
+            active_services.reset(services)
+            active_metadata.reset(metadata)
+            self.reset_turn()
 
     def original(self, value):
         return self.originals.get(id(value), value)
 
-    @contextmanager
+    def remember_view(self, original, working):
+        """Register both directions before following any cyclic fields."""
+        self.views[id(original)] = working
+        self.originals[id(working)] = original
+        return working
+
     def committed_read(self):
-        # Multiple workers can read the same committed state. Only the
-        # publishing writer must wait for all paths to finish.
+        owners = reading.get()
+        if owners is None or self in owners:
+            return
         with self.publication:
             self.readers += 1
-        token = reading.set((*reading.get(), self))
-        try:
-            yield
-        finally:
-            reading.reset(token)
-            with self.publication:
-                self.readers -= 1
-                if not self.readers:
-                    self.publication.notify_all()
+        reading.set((*owners, self))
 
-    def hold_read(self, stack):
-        if self not in reading.get():
-            stack.enter_context(self.committed_read())
+    def release_read(self):
+        with self.publication:
+            self.readers -= 1
+            if not self.readers:
+                self.publication.notify_all()
 
     def read(self, container, value):
         if current_owner.get() is not self or id(container) not in self.originals:
@@ -366,48 +387,36 @@ class Owner:
         """Follow this lazily. Aliases of the same object share one view."""
         if type(value) in (int, str, float, bool, type(None)):
             return value
-        from .slip_core import Code, Generic, Lambda, _SYMBOL_TYPES
+        from .slip_core import _SYNTAX
 
         key = id(value)
         if key in self.views:
             return self.views[key]
         if value is self.root:
-            result = WorkingRoot(self, value)
-        elif type(value) in (PrivateDict, PrivateList):
-            if value.owner is not self:
-                return value
-            result = ShadowList(self, value) if type(value) is PrivateList else ShadowDict(self, value)
-        elif type(value) in _SYMBOL_TYPES or isinstance(value, (Generic, Lambda)):
-            result = type(value).__new__(type(value))
-            self.views[key] = result
-            if isinstance(value, Code):
-                result.__dict__ = vars(value).copy()
-                result.data = self.view(value.data)
-                result.locations = self.view(value.locations)
-            elif isinstance(value, (Generic, Lambda)):
-                result.__dict__ = vars(value).copy()
-                result.meta = self.view(value.meta)
-                if isinstance(value, Generic):
-                    result.implementations = self.view(value.implementations)
-                    result.interface = self.view(value.interface)
-                else:
-                    result.body = self.view(value.body)
-                    result.sig = self.view(value.sig)
-            else:
-                fields = PrivateDict()
-                fields.owner = self
-                result.__dict__ = fields
-                for name, child in vars(value).items():
-                    fields[name] = self.view(child)
-        else:
+            return self.remember_view(value, WorkingRoot(self, value))
+        if type(value) is PrivateDict and value.owner is self:
+            return self.remember_view(value, ShadowDict(self, value))
+        if type(value) is PrivateList and value.owner is self:
+            return self.remember_view(value, ShadowList(self, value))
+
+        names = reflected_fields(value)
+        if not names and not isinstance(value, _SYNTAX):
             return value
-        self.views[key] = result
-        self.originals[id(result)] = value
+        result = self.remember_view(value, type(value).__new__(type(value)))
+        if names:
+            result.__dict__ = vars(value).copy()
+            for name in names:
+                setattr(result, name, self.view(getattr(value, name)))
+        else:
+            result.__dict__ = PrivateDict()
+            result.__dict__.owner = self
+            for name, child in vars(value).items():
+                result.__dict__[name] = self.view(child)
         return result
 
     def admit(self, value, memo):
         """Copy incoming data. Only links already inside this owner stay live."""
-        from .slip_core import Generic, Lambda, Scope, _SYMBOL_TYPES
+        from .slip_core import Code, Generic, Lambda, Scope, _SYMBOL_TYPES
 
         value = self.original(value)
         if isinstance(value, (Resolver, Scope)):
@@ -419,97 +428,38 @@ class Owner:
         key = id(value)
         if key in memo:
             return memo[key][1]
-        if type(value) in _SYMBOL_TYPES:
-            return copy_symbol(value, memo, self)
-        if type(value) in (dict, PrivateDict):
-            result = PrivateDict()
+        if type(value) in (dict, PrivateDict, list, PrivateList):
+            mapping = isinstance(value, dict)
+            result = PrivateDict() if mapping else PrivateList()
             memo[key] = value, result
             result.owner = self
-            self.added.append(result)
-            for name, child in value.copy().items():
-                result[name] = self.admit(child, memo)
-            return result
-        if type(value) in (list, PrivateList):
-            result = PrivateList()
-            memo[key] = value, result
-            result.owner = self
-            self.added.append(result)
-            result.extend(self.admit(child, memo) for child in value.copy())
-            return result
-        if isinstance(value, (Generic, Lambda)):
-            # Keep the prepared code and definition environment. The mutable
-            # reflection data and overload lists belong to the installed method.
-            if type(value.meta) is PrivateDict and value.meta.owner is self:
-                return value
-            result = copy.copy(value)
-            memo[key] = value, result
-            result.meta = self.admit(value.meta, memo)
-            if isinstance(value, Generic):
-                result.implementations = self.admit(value.implementations, memo)
-                result.interface = self.admit(value.interface, memo)
+            if mapping:
+                for name, child in value.copy().items():
+                    result[name] = self.admit(child, memo)
             else:
-                result.sig = self.admit(value.sig, memo)
-                result.body = self.admit(value.body, memo)
+                result.extend(self.admit(child, memo) for child in value.copy())
+            return result
+        if type(value) in _SYMBOL_TYPES or isinstance(value, (Generic, Lambda)):
+            if isinstance(value, Code):
+                storage = value.data
+            elif isinstance(value, (Generic, Lambda)):
+                storage = value.meta
+            else:
+                storage = vars(value)
+            if type(storage) in PRIVATE and storage.owner is self:
+                return value
+            result = copy_reflected(value, memo, self.admit)
+            if isinstance(value, Lambda):
                 result.guards = value.guards.copy()
             return result
         if isinstance(value, (MutableMapping, MutableSequence)):
             raise TypeError("Local resolver state requires native dicts and lists")
         return value
 
-    def discover(self, *values, exclude=()):
-        """Find private containers still reachable after a link was removed."""
-        from .slip_core import Code, Generic, Lambda, _SYNTAX
-
-        pending = list(values)
-        found = {}
-        seen = set()
-
-        while pending:
-            item = self.original(pending.pop())
-            key = id(item)
-            if key in seen or key in exclude:
-                continue
-            seen.add(key)
-            if isinstance(item, Generic):
-                # Reflection exposes both containers by reference.
-                pending.extend((item.implementations, item.interface, item.meta))
-                continue
-            if isinstance(item, Lambda):
-                pending.extend((item.meta, item.body, item.sig))
-                continue
-            if isinstance(item, Code):
-                pending.extend((item.data, item.locations))
-                continue
-            if isinstance(item, _SYNTAX):
-                if id(vars(item)) in exclude:
-                    continue
-                record = self.views.get(key, item)
-                found[id(vars(item))] = vars(item)
-                pending.extend(vars(record).values())
-                continue
-            if type(item) not in OWNED or item.owner is not self:
-                continue
-            found[key] = item
-            view = self.views.get(key)
-            if view is None:
-                pending.extend(item if type(item) is PrivateList else item.values())
-            elif type(view) is ShadowList:
-                if view.resized is not None:
-                    pending.extend(view.resized)
-                else:
-                    pending.extend(view.writes.get(i, v) for i, v in enumerate(item))
-            else:
-                pending.extend(view.writes[k] if k in view.writes else item[k] for k in view)
-        return found
-
     def commit(self):
+        """Publish the turn's edits together after committed readers finish."""
         from .slip_core import Code
 
-        detached = {}
-        if self.removed:
-            # A removed subtree may still be reachable through another link.
-            live = self.discover(self.root)
-            detached = self.discover(*self.removed, exclude=live)
         with self.publication:
             while self.readers:
                 self.publication.wait()
@@ -517,37 +467,11 @@ class Owner:
                 if type(view) in SHADOWS:
                     view.publish()
                 elif isinstance(view, Code):
-                    code = self.original(view)
-                    code._snapshot = view._snapshot
-                    code._edited_in = view._edited_in
+                    self.original(view).publish_preparation(view)
             for record in self.edited.values():
                 fields = vars(self.original(record))
                 for name, value in vars(record).items():
                     fields[name] = self.original(value)
-            for item in detached.values():
-                item.owner = None
-
-    def turn(self, operation):
-        services = active_services.set(self.services)
-        token = current_owner.set(self)
-        try:
-            self.working = self.view(self.root)
-            result = clone_data(operation())
-            self.commit()
-            return result
-        except BaseException:
-            for item in self.added:
-                item.owner = None
-            raise
-        finally:
-            current_owner.reset(token)
-            active_services.reset(services)
-            self.working = None
-            self.views.clear()
-            self.originals.clear()
-            self.edited.clear()
-            self.added.clear()
-            self.removed.clear()
 
     def accept(self, request_id, operation):
         with self.services.lock:
@@ -565,15 +489,12 @@ class Owner:
             job = requests.get(request_id)
             if job is None:
                 return
-            if job.done():
-                del requests[request_id]
-                return
 
         def release(_):
             with lock:
                 del requests[request_id]
 
-        job.add_done_callback(release)
+        job.add_done_callback(release)  # Immediate for an already completed turn.
 
     def dispatch(self, generic, args, scope, named, host, submit, rejected=()):
         # Snapshot arguments, not overloads. Match the published methods in turn.
@@ -584,46 +505,59 @@ class Owner:
             named = {k: clone_data(v, memo) for k, v in named.items()}
         if host:
             host = {k: clone_data(v, memo) for k, v in host.items()}
-        return self.request(lambda: generic(
-            *args, scope=scope, named=named, host=host, queued=self, rejected=rejected,
-        ), submit=submit)
+
+        def rematch():
+            return generic.select(args, scope, named, host, queued=self, rejected=rejected)
+
+        return self.request(rematch, submit=submit)
 
     def request(self, operation, *, submit=False):
+        """One request identity, one queued turn, optionally wait for its result."""
         request_id = uuid4()
-        caller = current_owner.get()
-        # A synchronous call delays both the caller's next turn and every
-        # publication held by the path evaluating this call. Concurrent
-        # readers may independently wait for the same owner.
-        blocked = () if submit else reading.get()
-        if caller and not submit:
-            blocked = (*blocked, caller)
-        if blocked:
-            with self.services.lock:
-                pending, seen = [self], set()
-                while pending:
-                    target = pending.pop()
-                    if target in blocked:
-                        raise RuntimeError("Circular resolver call")
-                    if target not in seen:
-                        seen.add(target)
-                        pending.extend(target.waiting_for)
-                for owner in blocked:
-                    owner.waiting_for[self] += 1
+        blocked = () if submit else self.begin_wait()
         try:
-            # Only delivery can be retried. An exception from the body is final.
-            for attempt in range(3):
-                try:
-                    job = self.accept(request_id, operation)
-                    break
-                except (ConnectionError, TimeoutError):
-                    if attempt == 2:
-                        raise
+            job = self.deliver(request_id, operation)
             return job if submit else job.result()
         finally:
             self.finish_delivery(request_id)
             if blocked:
-                with self.services.lock:
-                    for owner in blocked:
-                        owner.waiting_for[self] -= 1
-                        if not owner.waiting_for[self]:
-                            del owner.waiting_for[self]
+                self.end_wait(blocked)
+
+    def deliver(self, request_id, operation):
+        # Exceptions from the body surface at job.result(), outside retries.
+        for attempt in range(3):
+            try:
+                return self.accept(request_id, operation)
+            except (ConnectionError, TimeoutError):
+                if attempt == 2:
+                    raise
+
+    def begin_wait(self):
+        # A synchronous call delays both the caller's next turn and every
+        # publication held by the path evaluating this call. Concurrent
+        # readers may independently wait for the same owner.
+        blocked = reading.get() or ()
+        caller = current_owner.get()
+        if caller:
+            blocked = (*blocked, caller)
+        if not blocked:
+            return ()
+        with self.services.lock:
+            pending, seen = [self], set()
+            while pending:
+                target = pending.pop()
+                if target in blocked:
+                    raise RuntimeError("Circular resolver call")
+                if target not in seen:
+                    seen.add(target)
+                    pending.extend(target.waiting_for)
+            for owner in blocked:
+                owner.waiting_for[self] += 1
+        return blocked
+
+    def end_wait(self, blocked):
+        with self.services.lock:
+            for owner in blocked:
+                owner.waiting_for[self] -= 1
+                if not owner.waiting_for[self]:
+                    del owner.waiting_for[self]

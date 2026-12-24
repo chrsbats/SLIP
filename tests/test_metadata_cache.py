@@ -22,6 +22,42 @@ def run(runner, source):
     return result.value
 
 
+def test_host_namespace_persists_data_and_shared_scope_links(tmp_path):
+    path = str(tmp_path / 'world.db')
+    store = DB(path)
+    try:
+        store['world'] = {'player': {'hp': 40}, 'marker': {'description': 'player'}}
+        with ScriptRunner(background_io=False) as runner:
+            runner.root_scope['world'] = store['world']
+            assert run(runner, '''
+                world.player.meta: world.marker
+                world.alias: world.player
+                world.alias.hp: + 10
+                #[world.player.hp, type-of world.player = `dict`]
+            ''') == [50, True]
+            with patch.object(RD, 'backrefs', property(
+                lambda self: pytest.fail('a marker edit walked its users')
+            )):
+                assert run(runner, '''
+                    world.marker.type-id: 42
+                    type-of world.alias = `scope`
+                ''')
+    finally:
+        store.shutdown()
+
+    reopened = DB(path, redis=DBConnections().connect(path))
+    try:
+        world = reopened['world']
+        assert world['player'].uid == world['alias'].uid
+        with ScriptRunner(background_io=False) as runner:
+            runner.root_scope['world'] = world
+            assert run(runner, '''
+                #[world.player.hp, world.alias.meta.type-id, type-of world.player = `scope`]
+            ''') == [50, 42, True]
+    finally:
+        reopened.shutdown()
+
+
 @pytest.mark.parametrize('metadata', [
     {}, {'meta': {'parent': None}}, {'__slip__': {'type': 'scope'}},
 ])
@@ -42,6 +78,21 @@ def test_warm_membership_and_reads_only_touch_application_fields(db, metadata):
             assert run(runner, source) == [True, 42]
             checks.assert_called_once_with(target.uid, 'hp')
             reads.assert_called_once_with(target.uid, 'hp')
+
+
+def test_resolver_lexical_edit_invalidates_the_host_namespace(db):
+    db['player'] = {'__slip__': {'type': 'scope', 'prototype': 'Person'}}
+    with ScriptRunner(background_io=False) as runner:
+        runner.root_scope['player'] = db['player']
+        runner.root_scope['marker'] = db['player']['__slip__']
+        assert run(runner, '''
+            Person: scope #{hp: 10}
+            Monster: scope #{hp: 20}
+            Bank: resolver #{}
+            change: fn {this: Bank} [marker.prototype: 'Monster']
+            player.hp
+        ''') == 10
+        assert run(runner, 'Bank |change; player.hp') == 20
 
 
 def test_shared_marker_writes_dispatch_and_persist(tmp_path):

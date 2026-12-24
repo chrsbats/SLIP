@@ -1,5 +1,7 @@
 """Local transactions, including the synchronous resolver authority contracts."""
 
+import gc
+import weakref
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
 from uuid import UUID
@@ -328,25 +330,26 @@ def test_shared_method_metadata_survives_commit_and_rollback(runner, initial):
     assert run(runner, "Bank |Bank.quote 5") == 5
 
 
-def test_failed_ownership_refresh_restores_state_and_protection(runner, monkeypatch):
+def test_failed_result_copy_discards_replacement_and_keeps_protection(runner, monkeypatch):
+    from slip import slip_resolvers
+
     bank = run(runner, """
         Bank: resolver #{account: #{balance: 10}}
         other: #{balance: 20}
         replace: fn {this: Bank, data} [this.account: data]
         Bank
     """)
-    owner = runner.services.roots[id(bank)]
     runner.scope["saved"] = bank["account"]
-    discover = owner.discover
+    clone = slip_resolvers.clone_data
 
-    def fail_refresh(value, **kwargs):
-        if value is bank:
-            raise ValueError("failed refresh")
-        return discover(value, **kwargs)
+    def fail_copy(value, memo=None):
+        if isinstance(value, slip_resolvers.ShadowDict):
+            raise ValueError("failed result copy")
+        return clone(value, memo)
 
     with monkeypatch.context() as patch:
-        patch.setattr(owner, "discover", fail_refresh)
-        assert "failed refresh" in runner.handle_script("Bank |replace other").error_message
+        patch.setattr(slip_resolvers, "clone_data", fail_copy)
+        assert "failed result copy" in runner.handle_script("Bank |replace other").error_message
     assert bank["account"] is runner.scope["saved"]
     for mutation in ("Bank.account: none", "saved.balance: 0"):
         assert "resolver" in runner.handle_script(mutation).error_message
@@ -647,6 +650,33 @@ def test_symbolic_values_are_private_on_entry_and_exit(runner, literal, field, o
     assert run(runner, f"Bank |revise false; Bank.item{field} = {edit}")
 
 
+def test_replacing_shared_return_annotations_never_grants_write_authority(runner):
+    bank = run(runner, """
+        shared: #{n: 1}
+        first-sig: {x}
+        second-sig: {y}
+        first-sig.return-annotation: shared
+        second-sig.return-annotation: shared
+        Bank: resolver #{first: first-sig, second: second-sig}
+        clear-first: fn {this: Bank} [this.first.return-annotation: none]
+        clear-second: fn {this: Bank, reject} [
+            this.second.return-annotation: none
+            if [reject] [fail `rejected`]
+        ]
+        Bank
+    """)
+    saved = bank["first"].return_annotation
+    assert bank["second"].return_annotation is saved
+    run(runner, "Bank |clear-first")
+    assert saved.owner is bank.owner
+    assert "rejected" in runner.handle_script("Bank |clear-second true").error_message
+    assert bank["second"].return_annotation is saved and saved.owner is bank.owner
+    run(runner, "Bank |clear-second false")
+    assert bank["second"].return_annotation is None
+    runner.scope["saved"] = saved
+    assert "resolver" in runner.handle_script("saved.n: 2").error_message
+
+
 def test_bound_code_keeps_captures_and_edits_across_value_reads(runner):
     assert run(runner, """
         op: core-function `add`
@@ -659,6 +689,27 @@ def test_bound_code_keeps_captures_and_edits_across_value_reads(runner):
         #[before, core-execute saved (current-scope),
           core-execute Bank::body (current-scope)]
     """) == [13, 6, 13]
+
+
+def test_transferred_code_rebinds_when_an_inserted_object_is_replaced(runner):
+    from slip.slip_core import Code, Path, bind
+
+    data = {"hp": 1}
+    runner.scope["score"] = lambda row: row["hp"]
+    runner.scope["block"] = bind(Code([[Path(["score"]), data]]), runner.scope)
+    runner.scope["score"] = lambda row: row["hp"] + 100
+    assert run(runner, "core-execute block (current-scope)") == 1
+    saved = run(runner, """
+        Bank: resolver #{body: block}
+        apply: fn {this: Bank, code} [core-execute code (current-scope)]
+        saved: Bank::body
+        saved
+    """)
+    assert saved[0][1] is not data
+    data["hp"] = 5
+    assert run(runner, "core-execute saved (current-scope)") == 101
+    assert run(runner, "Bank |apply block") == 105
+    assert run(runner, "core-execute block (current-scope)") == 5
 
 
 def test_rejected_execution_restores_original_code_capture(runner):
@@ -700,33 +751,39 @@ def test_symbolic_copy_preserves_shared_children_and_cycles(runner):
     assert bank["data"]["body"][0][0] is bank["data"]
 
 
-def test_small_reads_and_scalar_updates_do_not_walk_the_bank(runner, monkeypatch):
+def test_small_reads_updates_and_deletions_do_not_walk_the_bank(runner, monkeypatch):
     from slip import slip_resolvers
 
     bank = run(runner, """
         Bank: resolver #{alice: #{n: 1}, rates: #[1], unrelated: #[1, 2, 3]}
         deposit: fn {this: Bank} [this.alice.n: + 1]
         adjust: fn {this: Bank} [this.rates[0]: + 1]
+        drop: fn {this: Bank, reject} [~this.alice; if [reject] [fail `rejected`]]
         Bank.quote: fn {this: Bank} [this.rates[0]]
         extend: fn {this: Bank} [this.quote: fn {this: Bank, n} [n]]
         Bank
     """)
-    discover, clone = Owner.discover, slip_resolvers.clone_data
+    clone = slip_resolvers.clone_data
+    iterate = slip_resolvers.PrivateList.__iter__
 
-    def check_discovery(owner, value, **kwargs):
-        assert value is not bank
-        return discover(owner, value, **kwargs)
+    def check_iteration(value):
+        assert value is not bank["unrelated"]
+        return iterate(value)
 
     def check_clone(value, memo=None):
         assert value is not bank["unrelated"]
         return clone(value, memo)
 
-    monkeypatch.setattr(Owner, "discover", check_discovery)
+    monkeypatch.setattr(slip_resolvers.PrivateList, "__iter__", check_iteration)
     monkeypatch.setattr(slip_resolvers, "clone_data", check_clone)
     assert run(runner, "Bank |deposit; Bank::alice") == {"n": 2}
     assert run(runner, "Bank::alice.n") == 2
     assert run(runner, "Bank |adjust; Bank |Bank.quote") == 2
     assert run(runner, "Bank |extend; Bank |Bank.quote 7") == 7
+    assert "rejected" in runner.handle_script("Bank |drop true").error_message
+    assert run(runner, "Bank::alice.n") == 2
+    run(runner, "Bank |drop false")
+    assert "alice" not in bank
 
 
 def test_working_references_and_deleted_keys(runner):
@@ -897,6 +954,63 @@ def test_predicate_keeps_nested_owner_until_projection(runner, monkeypatch):
     assert run(runner, path) == []
 
 
+def test_computed_index_and_selected_owner_share_one_read(runner, monkeypatch):
+    bank = run(runner, """
+        Bank: resolver #{balance: 0}
+        deposit: fn {this: Bank} [this.balance: + 1]
+        rows: #[Bank, #{balance: 2}]
+        Bank
+    """)
+    publishing = Event()
+    jobs = []
+    commit = bank.owner.commit
+
+    def observe_commit():
+        publishing.set()
+        commit()
+
+    def choose(index):
+        jobs.append(runner.submit(runner.scope["deposit"], [bank]))
+        assert publishing.wait(5)
+        assert not jobs[0].done()
+        return index
+
+    monkeypatch.setattr(bank.owner, "commit", observe_commit)
+    monkeypatch.setitem(runner.root_scope, "choose", choose)
+    assert run(runner, "rows[(choose Bank.balance)].balance") == 0
+    assert jobs[0].result(5) == 1
+    assert run(runner, "rows[(Bank.balance)].balance") == 2
+
+
+@pytest.mark.parametrize("receiver", ["(select-bank)", "indirect"])
+def test_receiver_and_projection_share_one_committed_read(runner, monkeypatch, receiver):
+    bank = run(runner, """
+        Bank: resolver #{balance: 0}
+        deposit: fn {this: Bank} [this.balance: + 1]
+        select-bank: fn {} [before: Bank.balance; pause; Bank]
+        indirect: cell {b: `Bank`} [before: b.balance; pause; b]
+        Bank
+    """)
+    publishing = Event()
+    commit = bank.owner.commit
+    jobs = []
+
+    def observe_commit():
+        publishing.set()
+        commit()
+
+    def pause():
+        jobs.append(runner.submit(runner.scope["deposit"], [bank]))
+        assert publishing.wait(5)
+        assert bank.owner.readers == 1
+
+    monkeypatch.setattr(bank.owner, "commit", observe_commit)
+    monkeypatch.setitem(runner.root_scope, "pause", pause)
+    assert run(runner, receiver + ".balance") == 0
+    assert jobs[0].result(5) == 1
+    assert bank.owner.readers == 0
+
+
 def test_nested_method_results_retain_published_identity(runner):
     saved = run(runner, """
         Bank: resolver #{n: 7}
@@ -939,7 +1053,7 @@ def test_computed_key_cannot_wait_on_its_own_publication(runner):
     assert run(runner, "i: Bank |first; Bank::rows[i]") == 7
 
 
-def test_only_the_last_link_releases_shared_cyclic_data(runner):
+def test_deleting_links_preserves_private_cycles_until_unreferenced(runner):
     row = {"n": 1}
     row["self"] = row
     runner.scope["source"] = [row, row]
@@ -948,13 +1062,22 @@ def test_only_the_last_link_releases_shared_cyclic_data(runner):
         drop: fn {this: Bank} [~this.rows[0]]
         Bank
     """)
+    copied = run(runner, "Bank::rows")
+    assert copied[0] is copied[1] is copied[0]["self"]
+    copied[0]["n"] = 8
     saved = runner.scope["saved"] = bank["rows"][0]
+    ref = weakref.ref(saved)
+    assert saved is saved["self"] and saved["n"] == row["n"] == 1
     run(runner, "Bank |drop")
     assert bank["rows"][0] is saved
     assert "resolver" in runner.handle_script("saved.n: 2").error_message
     run(runner, "Bank |drop")
-    assert run(runner, "saved.n: 3; saved.self.n") == 3
+    assert "resolver" in runner.handle_script("saved.n: 3").error_message
     assert bank["rows"] == []
+    del runner.scope["saved"], saved
+    gc.collect()
+    assert ref() is None
+    assert copied[1]["n"] == 8 and row["n"] == 1
 
 
 def test_slice_stores_elements_without_claiming_the_source_list(runner):

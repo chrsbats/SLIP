@@ -197,6 +197,25 @@ def test_command_zero_argument_implementation_and_source_literals(tmp_path):
         assert result.status == "ok" and result.value == 7
 
 
+def test_source_conversion_cannot_discard_arguments_into_host_owned_rest():
+    from slip.slip_syntax import parse
+
+    with ScriptRunner(background_io=False) as runner:
+        api = runner.import_public_module(parse(
+            "show: public (fn {name, tags...} [#[name, tags]])"
+        ))
+        source = "show 'Ada' 'extra'"
+        assert api.json_command_from_source(source)["arguments"] == {
+            "name": "Ada", "tags": ["extra"],
+        }
+        with pytest.raises(ValueError, match="No matching public call"):
+            api.json_command_from_source(source, host_parameters={"tags"})
+        command = api.json_command_from_source("show 'Ada'", host_parameters={"tags"})
+        assert command["arguments"] == {"name": "Ada"}
+        result = api.run_json_command(command, host_arguments={"tags": ["host"]})
+        assert result.value == ["Ada", ["host"]], result.error_message
+
+
 def test_command_preserves_variadic_arguments_and_id_string_overloads(
     tmp_path,
 ):

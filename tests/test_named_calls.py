@@ -1,6 +1,19 @@
 import pytest
 
 
+@pytest.mark.parametrize("arguments, detail", [
+    ("#{x: 'bad'}", "x: string"),
+    ("#{y: 3}", "unexpected argument: y"),
+    ("#[1] #{x: 2}", "duplicate argument: x"),
+    ("#{}", "missing argument: x"),
+])
+def test_named_rejection_identifies_the_input(runner, arguments, detail):
+    result = runner.handle_script("use: fn {x: int} [x]; call use " + arguments)
+    assert result.status == "err"
+    assert detail in result.error_message
+    assert "{x: int}" in result.error_message
+
+
 def test_wrap_receives_original_arguments_before_binding(runner):
     result = runner.handle_script("""
         trace: fn {target} [

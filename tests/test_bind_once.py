@@ -4,6 +4,8 @@ import copy
 import operator
 from unittest.mock import patch
 
+import pytest
+
 from slip import slip_core as core
 from slip.slip_library import SOURCE, library_scope
 from slip.slip_syntax import parse
@@ -27,11 +29,15 @@ def test_local_discovery_visits_each_source_block_once():
 def test_nested_assignments_respect_callable_capture_boundaries():
     scope = core.language_scope()
     scope["op"] = lambda: 2
+    scope["rows"] = [{"hp": 0}]
     cases = [
         ("if [true] [op: 1]; op", 1),
         ("(op: 1); op", 1),
         ("#{op: 1}; op", 2),
-        ('"{{op: 1}}"; op', 2),
+        ("#[op: 0]; op", 0),
+        ('"{{op: 1}}"; op', 1),
+        ('"{{op: 0}}"; op', 0),
+        ("rows[.hp = (op: 0)]; op", 2),
         ("op: 1; #{value: op}", {"value": 1}),
     ]
     methods = [core.Lambda(core.Sig(), parse(source), scope)
@@ -184,6 +190,51 @@ def test_slip_control_helper_binds_raw_code_once_at_entry():
             counts.append(convert.call_count)
     assert counts[0] == counts[1]
     assert program[1][-1].stacks is None
+
+
+@pytest.mark.parametrize("definition", [
+    "inner: fn {} [op: 0]",
+    "inner: fn {} [op: 0]; inner",
+    "inner: make {} [op: 0]",
+    "inner: {} |fn [op: 0]",
+    "inner: {} define [op: 0]",
+    "inner: fn (signature) [op: 0]",
+    "inner: fn {} [foreach {op} #[1] [none]]",
+    "inner: fn {} [fn {} [op: 0]]",
+])
+def test_inner_function_locals_cannot_redirect_an_outer_capture(definition):
+    scope = core.Scope(parent=library_scope())
+    scope.update(op=operator.add, make=core.fn, define=core.Pipe(core.fn),
+                 signature=core.Sig())
+    core.execute(parse("f: fn {} [" + definition + "; op 10 3]"), scope)
+    method = scope["f"].methods[0]
+    saved = method.stacks[-1]
+    scope["op"] = operator.sub
+    with patch.object(scope, "lookup", wraps=scope.lookup) as lookup:
+        assert core.invoke(scope["f"], [], scope) == 13
+        assert core.invoke(scope["f"], [], scope) == 13
+    assert saved[0] is operator.add and method.stacks[-1] is saved
+    assert all(call.args[0] != "op" for call in lookup.call_args_list)
+
+
+def test_same_frame_code_still_shadows_an_outer_callable():
+    scope = library_scope()
+    scope["op"] = operator.add
+    assert core.execute(parse("""
+        f: fn {} [do [op: core-function `sub`]; op 10 3]
+        f
+    """), scope) == 7
+
+
+def test_function_constructor_name_is_not_special_when_shadowed():
+    scope = core.language_scope()
+    scope["op"] = lambda: 99
+
+    def execute_here(sig, body, *, scope):
+        return core.execute(body, scope)
+
+    method = core.Lambda(core.Sig(["fn"]), parse("fn {} [op: 0]; op"), scope)
+    assert method(execute_here, scope=scope) == 0
 
 
 def test_nested_blocks_and_inner_functions_have_definition_boundaries():
@@ -464,6 +515,30 @@ def test_unexposed_blocks_share_preparation_across_native_and_authored_calls():
         add = core.invoke(scope['closure'], [4], scope)
         assert core.invoke(add, [5], scope) == 9
         assert core.invoke(scope['work'], [[1, 2]], scope) == 9
+
+
+@pytest.mark.parametrize("action", ["restore", "inspect", "failed bind"])
+def test_temporary_edits_preserve_the_last_successful_preparation(action):
+    scope = core.language_scope()
+    scope["op"] = operator.add
+    code = core.bind(parse("op 10 3"), scope)
+    saved = code.stacks[0]
+    row = code[0]
+    scope["op"] = operator.sub
+    row[-1] = 4
+    if action == "inspect":
+        assert code.stacks is None
+    elif action == "failed bind":
+        original = row[0]
+        row[0] = parse("|+")[0][0]
+        with pytest.raises(TypeError, match="already piped"):
+            core.execute(code, scope)
+        row[0] = original
+    row[-1] = 3
+    with patch.object(core, "convert", side_effect=AssertionError):
+        assert core.execute(code, scope) == 13
+        assert code.stacks[0] is saved
+        assert saved[0] is operator.add
 
 
 def test_saved_python_row_preserves_captures_until_edit_and_stays_live():

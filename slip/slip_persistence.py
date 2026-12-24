@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from contextvars import ContextVar
-from functools import lru_cache, partial
+from functools import lru_cache
 
 try:
     from etcher import RD
@@ -28,7 +28,6 @@ def same_record(left, right):
 
 
 _MISSING = object()
-_RESOLVED = object()
 _RUNTIME = object()
 _SERIALIZED = object()
 
@@ -49,55 +48,45 @@ def _cached_fields(value):
             return cache(value.db.rdb, value.uid)
 
 
-def metadata_field(value, key, default=None, *, fields=_MISSING):
-    if fields is _MISSING:
-        fields = _cached_fields(value)
-    if fields is not None:
-        # A missing field is itself a cached result.
-        if key in fields:
-            result = fields[key]
-            return default if result is _MISSING else result
-    elif key in ("meta", "__slip__") and key not in value:
-        return default
-    result = value.get(key, _MISSING)
-    if key == "parent" and result is _MISSING:
-        result = value.get("prototype")
-    if fields is not None:
-        fields[key] = result
+def _field(value, key, fields, default=None):
+    """Remember presence and value on this record, never the caller's default."""
+    if fields is None:
+        return value.get(key, default)
+    if key not in fields:
+        fields[key] = value.get(key, _MISSING)
+    result = fields[key]
     return default if result is _MISSING else result
 
 
 def metadata(value, *, mapping=False):
-    """Return the original marker and whether it uses the stored format."""
-    if type(value) is dict:
-        return _select_marker(value.get)
-    fields = _cached_fields(value)
-    if fields is None:
-        if not mapping and not isinstance(value, Mapping):
-            return None, False
-        # Host mappings can distinguish an absent key from get(key).
-        return _select_marker(partial(metadata_field, value, fields=None))
-    if _RESOLVED not in fields:
-        get = partial(metadata_field, value, fields=fields)
-        fields[_RESOLVED] = _select_marker(get)
-    return fields[_RESOLVED]
-
-
-def _select_marker(get):
-    """Runtime Scope metadata takes precedence over a stored marker."""
-    marker = get("meta")
+    """Prefer live Scope metadata. Only look for a stored marker on a miss."""
+    if type(value) is not dict and not mapping and not isinstance(value, Mapping):
+        return None, False
+    fields = None if type(value) is dict else _cached_fields(value)
+    marker = _marker_link(value, "meta", fields)
     if marker is not None and _valid_marker(marker, _RUNTIME):
         return marker, False
-    marker = get("__slip__")
+    marker = _marker_link(value, "__slip__", fields)
     if marker is None:
         return None, False
     _valid_marker(marker, _SERIALIZED)
     return marker, True
 
 
+def _marker_link(value, key, fields):
+    """The link belongs to the object. The marker may have many users."""
+    if type(value) is dict:
+        return value.get(key)
+    if fields is not None:
+        return _field(value, key, fields)
+    # A host mapping can hide a key that get() would still return.
+    if key in value:
+        return value.get(key)
+
+
 def _valid_marker(marker, kind):
     # Validation belongs to the marker, not to each object referring to it.
-    fields = _cached_fields(marker)
+    fields = None if type(marker) is dict else _cached_fields(marker)
     if fields is None:
         return _validate_marker(marker, kind)
     if kind not in fields:
@@ -119,7 +108,17 @@ def _validate_marker(metadata, kind):
     return True
 
 
+def metadata_field(value, key, default=None):
+    """A stored prototype name supplies the parent only when parent is absent."""
+    fields = _cached_fields(value)
+    result = _field(value, key, fields, _MISSING)
+    if result is _MISSING and key == "parent":
+        return _field(value, "prototype", fields)
+    return default if result is _MISSING else result
+
+
 def metadata_changed(value, key=None):
+    """All cached facts depend only on fields of this record."""
     if type(value) is dict:
         return
     fields = _cached_fields(value)
@@ -127,23 +126,9 @@ def metadata_changed(value, key=None):
         return
     if key is None:
         fields.clear()
-        links = ("meta", "__slip__")
-    else:
-        fields.pop("parent" if key == "prototype" else key, None)
-        if key in ("meta", "__slip__"):
-            fields.pop(_RESOLVED, None)
-            return
-        if key in ("parent", "type-id"):
-            fields.pop(_RUNTIME, None)
-            links = ("meta",)
-        elif key in ("version", "type"):
-            fields.pop(_SERIALIZED, None)
-            links = ("__slip__",)
-        else:
-            return
-    # Etcher knows the owners even if the marker's entry was evicted.
-    cache = active_metadata.get()
-    for uid in value.backrefs:
-        owner = cache(value.db.rdb, uid)
-        if any(stored_id(owner.get(k)) == value.uid for k in links):
-            owner.pop(_RESOLVED, None)
+        return
+    fields.pop(key, None)
+    if key in ("parent", "type-id"):
+        fields.pop(_RUNTIME, None)
+    elif key in ("version", "type"):
+        fields.pop(_SERIALIZED, None)

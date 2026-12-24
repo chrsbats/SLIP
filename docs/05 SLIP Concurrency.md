@@ -273,6 +273,12 @@ shared.n: 2
 Editable Code, signatures and paths also cross by value. Editing a row
 of `Bank::body`, for example, changes only the returned Code.
 
+There is one subtlety if you insert a dictionary or list directly into
+bound Code. The resolver copies that object. SLIP treats the replacement
+as an edit, so the block binds again where you execute it. A function
+name in that block can now select a different function. Pass changing
+data as a separate argument when you want to keep the original captures.
+
 Inside a transaction, `this` accesses the owner's actual data. Assigning
 `this.link: this.data` keeps a link to that same private object. Service
 references keep their identity. Ordinary `copy` is still shallow and
